@@ -53,7 +53,7 @@ export default function App() {
         <div className="spacer" />
         {models && (
           <select className="select" value={selected} onChange={(e) => setSelected(e.target.value)} aria-label="Model">
-            {models.map((m) => <option key={m.name} value={m.name}>{m.title} · {m.algorithm}</option>)}
+            {models.map((m) => <option key={m.name} value={m.name}>{m.algorithm ? `${m.title} · ${m.algorithm}` : m.title}</option>)}
           </select>
         )}
       </header>

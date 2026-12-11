@@ -14,9 +14,9 @@ const PLAIN = {
 }
 // One colour per algorithm (see [data-algo] in styles.css), so the user can tell at a glance which model they are looking at.
 const ALGO = {
-  'XGBoost': { id: 'xgboost', blurb: 'Boosted trees: each new tree corrects the mistakes of the ones before it.' },
-  'Linear Regression': { id: 'linear', blurb: 'A straight-line formula: every input adds or subtracts a fixed amount.' },
-  'Random Forest': { id: 'forest', blurb: 'Many decision trees, each seeing different data; the answer is their average.' },
+  'XGBoost': { id: 'xgboost' },
+  'Linear Regression': { id: 'linear' },
+  'Random Forest': { id: 'forest' },
 }
 // Slider range = 1st to 99th percentile of the training data; whole-number inputs (hour, season...) snap to whole numbers.
 const rangeOf = (f) => (f.integer ? [Math.ceil(f.p01), Math.max(Math.ceil(f.p01), Math.floor(f.p99))] : [f.p01, f.p99])
@@ -30,7 +30,7 @@ export default function PredictPage({ meta }) {
   const features = meta.features
   const isReg = meta.task === 'regression'
   const algorithm = meta.model?.algorithm || 'XGBoost'
-  const algo = ALGO[algorithm] || { id: 'other', blurb: '' }
+  const algo = ALGO[algorithm] || { id: 'other' }
   const initial = useMemo(() => Object.fromEntries(features.map((f) => [f.name, f.categories?.length ? nearestLabel(f, f.median) : String(Number(f.median.toPrecision(5)))])), [features])
   const [values, setValues] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -118,7 +118,6 @@ export default function PredictPage({ meta }) {
         <p className="lead">{PLAIN[meta.dataset ?? meta.name] ? PLAIN[meta.dataset ?? meta.name](features.length) : meta.description}</p>
         <div className="algo">
           <span className="algo-badge"><span className="algo-k">Trained with</span><b>{algorithm}</b></span>
-          {algo.blurb && <span className="algo-blurb">{algo.blurb}</span>}
           {!isReg && meta.metrics?.test?.accuracy != null && <span>{fmtPct(meta.metrics.test.accuracy)} test accuracy</span>}
           {isReg && meta.metrics?.test?.r2 != null && <span>R² {meta.metrics.test.r2.toFixed(2)} on test data</span>}
         </div>

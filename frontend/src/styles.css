@@ -97,15 +97,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .page-head .lead { color: var(--text-secondary); font-size: 17px; line-height: 1.55; margin-top: 10px; max-width: 68ch; }
 .page-head { border-left: 5px solid var(--algo, var(--accent)); padding-left: 16px; }
 /* one colour per algorithm; white text on each stays above 4.5:1 */
-[data-algo="xgboost"] { --algo: #c2410c; --algo-soft: rgba(194, 65, 12, .10); }
-[data-algo="linear"]  { --algo: #2563eb; --algo-soft: rgba(37, 99, 235, .10); }
-[data-algo="forest"]  { --algo: #0b7d5f; --algo-soft: rgba(11, 125, 95, .11); }
+[data-algo="xgboost"] { --algo: #c026d3; }
+[data-algo="linear"]  { --algo: #2563eb; }
+[data-algo="forest"]  { --algo: #0b7d5f; }
 .algo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; color: var(--text-secondary); font-size: 13.5px; font-weight: 500; }
 .algo-badge { display: inline-flex; align-items: baseline; gap: 8px; background: var(--algo, var(--accent)); color: #fff; border-radius: 12px; padding: 9px 16px;
   box-shadow: 0 6px 18px -6px var(--algo, var(--accent)); }
 .algo-badge .algo-k { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
 .algo-badge b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
-.algo-blurb { background: var(--algo-soft, var(--accent-soft)); border-radius: 8px; padding: 6px 11px; color: var(--text); }
 
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .why h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
