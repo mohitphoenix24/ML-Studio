@@ -151,7 +151,7 @@ If status becomes `CREATE_FAILED`, jump to Troubleshooting.
 ```bash
 ./scripts/check_deploy.sh $API
 ```
-It checks health, models, a real prediction per model, latency, error rate, `/metrics`. Must end with `failed=0`.
+It checks health, models, a real prediction per model, latency and error rate. Must end with `failed=0`.
 Also open `$API/docs` in a browser.
 
 ---
@@ -186,9 +186,8 @@ It redeploys (~2-3 min). Verify:
 
 ## Step 7 - Click through the real app
 Open the Vercel URL, ideally on your phone over mobile data:
-1. Predict tab -> "Load real example" -> Predict (should be well under a second).
-2. Monitoring tab -> run the traffic simulator -> charts fill.
-3. Browser DevTools -> Console: no CORS or mixed-content errors.
+1. Pick a model -> "Randomize features" -> the prediction appears (should be well under a second).
+2. Browser DevTools -> Console: no CORS or mixed-content errors.
 
 ---
 
@@ -222,7 +221,6 @@ Open the Vercel URL, ideally on your phone over mobile data:
 - Total: **roughly $6-10/month.** Vercel/Netlify free tier covers the frontend.
 
 ## Known limits
-- Latency/drift stats live in the container's memory. They reset on every deploy/restart, and with 2 instances each shows only its own share. Fine for a demo; for long-term history scrape `/metrics` with Prometheus or push to CloudWatch.
 - One instance is a single point of failure during deploys/crashes. For real availability set min size 2 (about double the cost).
 - Beyond 100 concurrent requests per instance, App Runner returns 429 once max instances are reached.
 

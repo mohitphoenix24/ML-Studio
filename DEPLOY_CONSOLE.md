@@ -167,7 +167,6 @@ serves while the other restarts. This doubles the Fargate cost.
 
 ## Optional: autoscaling (ECS -> service -> Update -> Service auto scaling)
 Min **1**, max **3**, policy "ECS service average CPU utilization", target **60%**. New containers register with the ALB by themselves.
-The Monitoring tab undercounts while more than one container runs (each keeps its own statistics, see LOAD_TEST_REPORT.md).
 
 ## Day-2: ship new code
 Repeat the build/tag/push from Step 1, then ECS -> service -> **Update -> Force new deployment**. Same address, no frontend change.

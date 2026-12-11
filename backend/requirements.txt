@@ -5,5 +5,4 @@ pydantic-settings>=2.3
 numpy>=1.26
 pandas>=2.2
 xgboost>=2.1
-scikit-learn>=1.5
-prometheus-client>=0.20
+scikit-learn==1.7.2   # pinned: the .joblib model files must be loaded by the version that saved them

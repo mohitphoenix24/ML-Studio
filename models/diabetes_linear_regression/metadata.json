@@ -1,0 +1,399 @@
+{
+  "name": "diabetes_linear_regression",
+  "dataset": "diabetes",
+  "title": "Diabetes Progression",
+  "task": "regression",
+  "description": "442 diabetes patients with 10 baseline measurements. Predict a score for how far the disease has progressed one year later (higher is worse).",
+  "target": {
+    "name": "Disease progression",
+    "unit": "points",
+    "class_names": null,
+    "positive_class": null
+  },
+  "features": [
+    {
+      "name": "age",
+      "description": "Age",
+      "unit": "years",
+      "group": null,
+      "min": 19.0,
+      "max": 79.0,
+      "p01": 20.52,
+      "p99": 71.0,
+      "mean": 48.91501416430595,
+      "std": 12.737205481189912,
+      "median": 51.0,
+      "integer": true
+    },
+    {
+      "name": "sex",
+      "description": "Sex (coded 1 or 2)",
+      "unit": null,
+      "group": null,
+      "min": 1.0,
+      "max": 2.0,
+      "p01": 1.0,
+      "p99": 2.0,
+      "mean": 1.4702549575070822,
+      "std": 0.49911444824518403,
+      "median": 1.0,
+      "integer": true
+    },
+    {
+      "name": "bmi",
+      "description": "Body mass index",
+      "unit": "kg/m\u00b2",
+      "group": null,
+      "min": 18.1,
+      "max": 41.3,
+      "p01": 18.852,
+      "p99": 38.096000000000004,
+      "mean": 26.53682719546742,
+      "std": 4.38000906982223,
+      "median": 25.9,
+      "integer": false
+    },
+    {
+      "name": "bp",
+      "description": "Average blood pressure",
+      "unit": "mmHg",
+      "group": null,
+      "min": 62.0,
+      "max": 133.0,
+      "p01": 68.08,
+      "p99": 126.0,
+      "mean": 94.98957507082153,
+      "std": 14.058121163262356,
+      "median": 93.0,
+      "integer": false
+    },
+    {
+      "name": "s1",
+      "description": "Total serum cholesterol",
+      "unit": "mg/dL",
+      "group": null,
+      "min": 110.0,
+      "max": 301.0,
+      "p01": 117.56,
+      "p99": 282.0,
+      "mean": 188.73654390934846,
+      "std": 34.68002252007796,
+      "median": 186.0,
+      "integer": true
+    },
+    {
+      "name": "s2",
+      "description": "LDL cholesterol (low-density)",
+      "unit": "mg/dL",
+      "group": null,
+      "min": 41.6,
+      "max": 242.4,
+      "p01": 53.711999999999996,
+      "p99": 197.872,
+      "mean": 114.92436260623228,
+      "std": 30.37772547986885,
+      "median": 112.8,
+      "integer": false
+    },
+    {
+      "name": "s3",
+      "description": "HDL cholesterol (high-density)",
+      "unit": "mg/dL",
+      "group": null,
+      "min": 22.0,
+      "max": 99.0,
+      "p01": 28.0,
+      "p99": 91.96000000000004,
+      "mean": 49.51983002832861,
+      "std": 12.759805560095716,
+      "median": 48.0,
+      "integer": false
+    },
+    {
+      "name": "s4",
+      "description": "Total cholesterol / HDL ratio",
+      "unit": null,
+      "group": null,
+      "min": 2.0,
+      "max": 9.09,
+      "p01": 2.0,
+      "p99": 7.792000000000007,
+      "mean": 4.080453257790368,
+      "std": 1.2932460504348378,
+      "median": 4.0,
+      "integer": false
+    },
+    {
+      "name": "s5",
+      "description": "Log of serum triglycerides",
+      "unit": null,
+      "group": null,
+      "min": 3.2581,
+      "max": 6.107,
+      "p01": 3.5835,
+      "p99": 6.080496,
+      "mean": 4.654751274787535,
+      "std": 0.5239418693885562,
+      "median": 4.6347,
+      "integer": false
+    },
+    {
+      "name": "s6",
+      "description": "Blood sugar level",
+      "unit": "mg/dL",
+      "group": null,
+      "min": 58.0,
+      "max": 124.0,
+      "p01": 66.0,
+      "p99": 122.48000000000002,
+      "mean": 91.71671388101983,
+      "std": 11.66356416987384,
+      "median": 92.0,
+      "integer": true
+    }
+  ],
+  "target_distribution": {
+    "counts": [
+      5,
+      27,
+      33,
+      30,
+      29,
+      20,
+      24,
+      29,
+      14,
+      25,
+      20,
+      14,
+      11,
+      17,
+      17,
+      18,
+      7,
+      7,
+      2,
+      4
+    ],
+    "edges": [
+      25.0,
+      41.05,
+      57.1,
+      73.15,
+      89.2,
+      105.25,
+      121.30000000000001,
+      137.35000000000002,
+      153.4,
+      169.45000000000002,
+      185.5,
+      201.55,
+      217.60000000000002,
+      233.65,
+      249.70000000000002,
+      265.75,
+      281.8,
+      297.85,
+      313.90000000000003,
+      329.95,
+      346.0
+    ]
+  },
+  "model": {
+    "algorithm": "Linear Regression",
+    "engine": "sklearn",
+    "best_params": {},
+    "intercept": -341.37823633350524,
+    "coefficients": {
+      "age": 0.13768781500241495,
+      "sex": -23.06446772282484,
+      "bmi": 5.846362651490279,
+      "bp": 1.197092518325354,
+      "s1": -1.2816847398758893,
+      "s2": 0.8111520257425802,
+      "s3": 0.6016531873240537,
+      "s4": 10.159539165455612,
+      "s5": 67.10896239682863,
+      "s6": 0.20159906669848424
+    }
+  },
+  "tuning": {
+    "strategy": "5-fold cross-validation (no hyper-parameters)",
+    "cv_folds": 5,
+    "scoring": "neg_root_mean_squared_error",
+    "cv_scores": [
+      53.3736892119178,
+      56.76099886352748,
+      53.04311785934816,
+      54.46003651039688,
+      59.33532419490253
+    ],
+    "best_cv_score": -55.39463332801857
+  },
+  "metrics": {
+    "test": {
+      "rmse": 53.85344583676593,
+      "mae": 42.79409467959992,
+      "median_ae": 37.98819982141072,
+      "r2": 0.45260276297191937
+    },
+    "train": {
+      "rmse": 53.55884336723094,
+      "mae": 43.4835035239804,
+      "median_ae": 38.72287533886231,
+      "r2": 0.5279193863361497
+    },
+    "baselines": {
+      "mean_baseline": {
+        "rmse": 73.22249283682244,
+        "mae": 64.00646146990485,
+        "median_ae": 63.736543909348455,
+        "r2": -0.011962984778542296
+      }
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "s1",
+      "importance": 44.4488556425361
+    },
+    {
+      "feature": "s5",
+      "importance": 35.16119521092072
+    },
+    {
+      "feature": "bmi",
+      "importance": 25.60712143899736
+    },
+    {
+      "feature": "s2",
+      "importance": 24.64095356044761
+    },
+    {
+      "feature": "bp",
+      "importance": 16.828871666252688
+    },
+    {
+      "feature": "s4",
+      "importance": 13.138783899963519
+    },
+    {
+      "feature": "sex",
+      "importance": 11.511809081546577
+    },
+    {
+      "feature": "s3",
+      "importance": 7.6769776848667695
+    },
+    {
+      "feature": "s6",
+      "importance": 2.3513636510244473
+    },
+    {
+      "feature": "age",
+      "importance": 1.7537579919418222
+    }
+  ],
+  "examples": [
+    {
+      "features": {
+        "age": 60.0,
+        "sex": 1.0,
+        "bmi": 22.2,
+        "bp": 104.67,
+        "s1": 221.0,
+        "s2": 105.4,
+        "s3": 60.0,
+        "s4": 3.68,
+        "s5": 5.6276,
+        "s6": 93.0
+      },
+      "actual": 90.0
+    },
+    {
+      "features": {
+        "age": 54.0,
+        "sex": 1.0,
+        "bmi": 22.6,
+        "bp": 90.0,
+        "s1": 183.0,
+        "s2": 104.2,
+        "s3": 64.0,
+        "s4": 3.0,
+        "s5": 4.3041,
+        "s6": 92.0
+      },
+      "actual": 72.0
+    },
+    {
+      "features": {
+        "age": 56.0,
+        "sex": 1.0,
+        "bmi": 35.0,
+        "bp": 79.33,
+        "s1": 195.0,
+        "s2": 140.8,
+        "s3": 42.0,
+        "s4": 4.64,
+        "s5": 4.1109,
+        "s6": 96.0
+      },
+      "actual": 140.0
+    },
+    {
+      "features": {
+        "age": 24.0,
+        "sex": 1.0,
+        "bmi": 20.7,
+        "bp": 87.0,
+        "s1": 149.0,
+        "s2": 80.6,
+        "s3": 61.0,
+        "s4": 2.0,
+        "s5": 3.6109,
+        "s6": 78.0
+      },
+      "actual": 99.0
+    },
+    {
+      "features": {
+        "age": 32.0,
+        "sex": 1.0,
+        "bmi": 26.5,
+        "bp": 86.0,
+        "s1": 184.0,
+        "s2": 101.6,
+        "s3": 53.0,
+        "s4": 4.0,
+        "s5": 4.9904,
+        "s6": 78.0
+      },
+      "actual": 258.0
+    },
+    {
+      "features": {
+        "age": 61.0,
+        "sex": 1.0,
+        "bmi": 25.8,
+        "bp": 90.0,
+        "s1": 280.0,
+        "s2": 195.4,
+        "s3": 55.0,
+        "s4": 5.0,
+        "s5": 4.9972,
+        "s6": 90.0
+      },
+      "actual": 219.0
+    }
+  ],
+  "data": {
+    "n_train": 353,
+    "n_test": 89,
+    "seed": 42
+  },
+  "env": {
+    "sklearn": "1.7.2"
+  },
+  "trained_at": "2026-12-11T11:56:38+00:00",
+  "version": "20261211115638"
+}

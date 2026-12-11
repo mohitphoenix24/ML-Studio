@@ -53,7 +53,7 @@ export default function App() {
         <div className="spacer" />
         {models && (
           <select className="select" value={selected} onChange={(e) => setSelected(e.target.value)} aria-label="Model">
-            {models.map((m) => <option key={m.name} value={m.name}>{m.title}</option>)}
+            {models.map((m) => <option key={m.name} value={m.name}>{m.title} · {m.algorithm}</option>)}
           </select>
         )}
       </header>
@@ -67,7 +67,7 @@ export default function App() {
       {models && models.length === 0 && (
         <div className="card fade-in" style={{ marginTop: 24 }}>
           <h2>No trained models found</h2>
-          <p className="muted">Run <span className="mono">make train</span> to train the XGBoost models, then restart the API.</p>
+          <p className="muted">Run <span className="mono">make train</span> to train the models, then restart the API.</p>
         </div>
       )}
       {online === null && <div className="loading"><Spinner /> Connecting to API…</div>}

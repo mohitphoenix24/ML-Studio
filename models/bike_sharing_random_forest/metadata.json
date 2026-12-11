@@ -1,0 +1,541 @@
+{
+  "name": "bike_sharing_random_forest",
+  "dataset": "bike_sharing",
+  "title": "Bike Sharing Demand",
+  "task": "regression",
+  "description": "Hourly records from a city bike-share system in 2011-2012. Predict how many bikes will be rented in an hour.",
+  "target": {
+    "name": "Bikes rented",
+    "unit": "bikes/hour",
+    "class_names": null,
+    "positive_class": null
+  },
+  "features": [
+    {
+      "name": "season",
+      "description": "Season (1 spring, 2 summer, 3 fall, 4 winter)",
+      "unit": null,
+      "group": null,
+      "min": 1.0,
+      "max": 4.0,
+      "p01": 1.0,
+      "p99": 4.0,
+      "mean": 2.509242609508739,
+      "std": 1.1067772730544123,
+      "median": 3.0,
+      "integer": true
+    },
+    {
+      "name": "year",
+      "description": "Year (0 = 2011, 1 = 2012)",
+      "unit": null,
+      "group": null,
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "mean": 0.5020499172840395,
+      "std": 0.4999957978214703,
+      "median": 1.0,
+      "integer": true
+    },
+    {
+      "name": "month",
+      "description": "Month of the year",
+      "unit": null,
+      "group": null,
+      "min": 1.0,
+      "max": 12.0,
+      "p01": 1.0,
+      "p99": 12.0,
+      "mean": 6.552974178234913,
+      "std": 3.4368014628884986,
+      "median": 7.0,
+      "integer": true
+    },
+    {
+      "name": "hour",
+      "description": "Hour of the day (0-23)",
+      "unit": "h",
+      "group": null,
+      "min": 0.0,
+      "max": 23.0,
+      "p01": 0.0,
+      "p99": 23.0,
+      "mean": 11.557145939725238,
+      "std": 6.911678333481693,
+      "median": 12.0,
+      "integer": true
+    },
+    {
+      "name": "holiday",
+      "description": "Public holiday (1 = yes)",
+      "unit": null,
+      "group": null,
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "mean": 0.028698841976551825,
+      "std": 0.16695873276279002,
+      "median": 0.0,
+      "integer": true
+    },
+    {
+      "name": "weekday",
+      "description": "Day of week (0 = Sunday)",
+      "unit": null,
+      "group": null,
+      "min": 0.0,
+      "max": 6.0,
+      "p01": 0.0,
+      "p99": 6.0,
+      "mean": 2.998201826943825,
+      "std": 2.011277902396141,
+      "median": 3.0,
+      "integer": true
+    },
+    {
+      "name": "workingday",
+      "description": "Working day (1 = yes)",
+      "unit": null,
+      "group": null,
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0,
+      "mean": 0.6795655613896281,
+      "std": 0.46664355686415265,
+      "median": 1.0,
+      "integer": true
+    },
+    {
+      "name": "weather",
+      "description": "Weather (1 clear, 2 misty, 3 rain, 4 heavy rain)",
+      "unit": null,
+      "group": null,
+      "min": 1.0,
+      "max": 4.0,
+      "p01": 1.0,
+      "p99": 3.0,
+      "mean": 1.4260231604689635,
+      "std": 0.6388186349838822,
+      "median": 1.0,
+      "integer": true
+    },
+    {
+      "name": "temp",
+      "description": "Air temperature",
+      "unit": "\u00b0C",
+      "group": null,
+      "min": 0.8200000000000001,
+      "max": 41.0,
+      "p01": 4.92,
+      "p99": 36.9,
+      "mean": 20.393246062001005,
+      "std": 7.913391895208289,
+      "median": 20.5,
+      "integer": false
+    },
+    {
+      "name": "feel_temp",
+      "description": "Feels-like temperature",
+      "unit": "\u00b0C",
+      "group": null,
+      "min": 0.0,
+      "max": 50.0,
+      "p01": 6.0600000000000005,
+      "p99": 40.91,
+      "mean": 23.809148744875205,
+      "std": 8.615102766909581,
+      "median": 24.24,
+      "integer": false
+    },
+    {
+      "name": "humidity",
+      "description": "Relative humidity (0-1)",
+      "unit": null,
+      "group": null,
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.23,
+      "p99": 1.0,
+      "mean": 0.6270114363806373,
+      "std": 0.19279426099334798,
+      "median": 0.63,
+      "integer": false
+    },
+    {
+      "name": "windspeed",
+      "description": "Wind speed",
+      "unit": "km/h",
+      "group": null,
+      "min": 0.0,
+      "max": 56.9969,
+      "p01": 0.0,
+      "p99": 35.0008,
+      "mean": 12.718081874415592,
+      "std": 8.193307462199058,
+      "median": 11.0014,
+      "integer": false
+    }
+  ],
+  "target_distribution": {
+    "counts": [
+      3873,
+      1675,
+      1529,
+      1380,
+      1244,
+      930,
+      743,
+      565,
+      452,
+      376,
+      310,
+      230,
+      162,
+      137,
+      99,
+      55,
+      63,
+      51,
+      19,
+      10
+    ],
+    "edges": [
+      1.0,
+      49.75,
+      98.5,
+      147.25,
+      196.0,
+      244.75,
+      293.5,
+      342.25,
+      391.0,
+      439.75,
+      488.5,
+      537.25,
+      586.0,
+      634.75,
+      683.5,
+      732.25,
+      781.0,
+      829.75,
+      878.5,
+      927.25,
+      976.0
+    ]
+  },
+  "model": {
+    "algorithm": "Random Forest",
+    "engine": "sklearn",
+    "best_params": {
+      "max_depth": 18,
+      "max_features": 0.8,
+      "min_samples_leaf": 7,
+      "n_estimators": 110
+    },
+    "n_trees": 110
+  },
+  "tuning": {
+    "strategy": "RandomizedSearchCV",
+    "cv_folds": 3,
+    "n_iter": 14,
+    "scoring": "neg_root_mean_squared_error",
+    "best_cv_score": -49.566224729255964,
+    "duration_s": 13.7,
+    "top_trials": [
+      {
+        "rank": 1,
+        "cv_mean": 49.566224729255964,
+        "cv_std": 1.721440603566715,
+        "train_mean": 40.358685445048174,
+        "fit_time_s": 0.32374080022176105,
+        "params": {
+          "max_depth": 18,
+          "max_features": 0.8,
+          "min_samples_leaf": 7,
+          "n_estimators": 110
+        }
+      },
+      {
+        "rank": 2,
+        "cv_mean": 51.9818543231416,
+        "cv_std": 2.360465413997838,
+        "train_mean": 44.45161766214688,
+        "fit_time_s": 0.3661502997080485,
+        "params": {
+          "max_depth": 12,
+          "max_features": 1.0,
+          "min_samples_leaf": 9,
+          "n_estimators": 111
+        }
+      },
+      {
+        "rank": 3,
+        "cv_mean": 52.37368019908272,
+        "cv_std": 2.479230657918564,
+        "train_mean": 44.99344981599699,
+        "fit_time_s": 0.4162925084431966,
+        "params": {
+          "max_depth": 16,
+          "max_features": 1.0,
+          "min_samples_leaf": 10,
+          "n_estimators": 120
+        }
+      },
+      {
+        "rank": 4,
+        "cv_mean": 52.71242684072215,
+        "cv_std": 1.9065912321347136,
+        "train_mean": 45.438042066258504,
+        "fit_time_s": 0.3105010986328125,
+        "params": {
+          "max_depth": 16,
+          "max_features": 0.8,
+          "min_samples_leaf": 10,
+          "n_estimators": 112
+        }
+      },
+      {
+        "rank": 5,
+        "cv_mean": 52.83679604151656,
+        "cv_std": 2.6965946526933773,
+        "train_mean": 45.56598825206809,
+        "fit_time_s": 0.2150892416636149,
+        "params": {
+          "max_depth": 13,
+          "max_features": 1.0,
+          "min_samples_leaf": 10,
+          "n_estimators": 62
+        }
+      },
+      {
+        "rank": 6,
+        "cv_mean": 52.87569357027684,
+        "cv_std": 1.2772084657099942,
+        "train_mean": 42.42796602023562,
+        "fit_time_s": 0.22253759702046713,
+        "params": {
+          "max_depth": 14,
+          "max_features": 0.6,
+          "min_samples_leaf": 6,
+          "n_estimators": 87
+        }
+      },
+      {
+        "rank": 7,
+        "cv_mean": 53.3475581955675,
+        "cv_std": 1.5350362202430154,
+        "train_mean": 43.88318758269043,
+        "fit_time_s": 0.22340567906697592,
+        "params": {
+          "max_depth": 15,
+          "max_features": 0.6,
+          "min_samples_leaf": 7,
+          "n_estimators": 92
+        }
+      },
+      {
+        "rank": 8,
+        "cv_mean": 54.1125998616154,
+        "cv_std": 2.586117164297834,
+        "train_mean": 47.87002997480397,
+        "fit_time_s": 0.36973198254903156,
+        "params": {
+          "max_depth": 11,
+          "max_features": 1.0,
+          "min_samples_leaf": 11,
+          "n_estimators": 119
+        }
+      }
+    ]
+  },
+  "metrics": {
+    "test": {
+      "rmse": 44.98737806828308,
+      "mae": 27.69643435491079,
+      "median_ae": 15.70855646800436,
+      "r2": 0.9360859657259989
+    },
+    "train": {
+      "rmse": 37.73062037153114,
+      "mae": 23.191912929791428,
+      "median_ae": 13.337312130311716,
+      "r2": 0.957122976450522
+    },
+    "baselines": {
+      "mean_baseline": {
+        "rmse": 178.03491698930847,
+        "mae": 140.07983470382123,
+        "median_ae": 128.57706969718765,
+        "r2": -0.0009796282323204508
+      }
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "hour",
+      "importance": 0.5963890879075341
+    },
+    {
+      "feature": "year",
+      "importance": 0.08626674000264109
+    },
+    {
+      "feature": "temp",
+      "importance": 0.08403653985841308
+    },
+    {
+      "feature": "feel_temp",
+      "importance": 0.07035959344119672
+    },
+    {
+      "feature": "workingday",
+      "importance": 0.0672252203512781
+    },
+    {
+      "feature": "humidity",
+      "importance": 0.02649513505933359
+    },
+    {
+      "feature": "season",
+      "importance": 0.020136624170641357
+    },
+    {
+      "feature": "weekday",
+      "importance": 0.018777004117971244
+    },
+    {
+      "feature": "weather",
+      "importance": 0.013005074369078341
+    },
+    {
+      "feature": "month",
+      "importance": 0.0128313902632777
+    },
+    {
+      "feature": "windspeed",
+      "importance": 0.004026259491710974
+    },
+    {
+      "feature": "holiday",
+      "importance": 0.00045133096692377353
+    }
+  ],
+  "examples": [
+    {
+      "features": {
+        "season": 3.0,
+        "year": 0.0,
+        "month": 7.0,
+        "hour": 22.0,
+        "holiday": 0.0,
+        "weekday": 1.0,
+        "workingday": 1.0,
+        "weather": 1.0,
+        "temp": 28.7,
+        "feel_temp": 33.335,
+        "humidity": 0.84,
+        "windspeed": 0.0
+      },
+      "actual": 125.0
+    },
+    {
+      "features": {
+        "season": 4.0,
+        "year": 1.0,
+        "month": 10.0,
+        "hour": 14.0,
+        "holiday": 0.0,
+        "weekday": 4.0,
+        "workingday": 1.0,
+        "weather": 1.0,
+        "temp": 24.6,
+        "feel_temp": 29.545,
+        "humidity": 0.73,
+        "windspeed": 8.9981
+      },
+      "actual": 285.0
+    },
+    {
+      "features": {
+        "season": 2.0,
+        "year": 0.0,
+        "month": 6.0,
+        "hour": 21.0,
+        "holiday": 0.0,
+        "weekday": 0.0,
+        "workingday": 0.0,
+        "weather": 1.0,
+        "temp": 26.24,
+        "feel_temp": 30.305,
+        "humidity": 0.73,
+        "windspeed": 11.0014
+      },
+      "actual": 165.0
+    },
+    {
+      "features": {
+        "season": 3.0,
+        "year": 0.0,
+        "month": 7.0,
+        "hour": 8.0,
+        "holiday": 0.0,
+        "weekday": 4.0,
+        "workingday": 1.0,
+        "weather": 2.0,
+        "temp": 31.16,
+        "feel_temp": 37.88,
+        "humidity": 0.79,
+        "windspeed": 11.0014
+      },
+      "actual": 381.0
+    },
+    {
+      "features": {
+        "season": 2.0,
+        "year": 1.0,
+        "month": 3.0,
+        "hour": 17.0,
+        "holiday": 0.0,
+        "weekday": 2.0,
+        "workingday": 1.0,
+        "weather": 1.0,
+        "temp": 18.04,
+        "feel_temp": 21.97,
+        "humidity": 0.16,
+        "windspeed": 0.0
+      },
+      "actual": 614.0
+    },
+    {
+      "features": {
+        "season": 1.0,
+        "year": 1.0,
+        "month": 2.0,
+        "hour": 17.0,
+        "holiday": 0.0,
+        "weekday": 3.0,
+        "workingday": 1.0,
+        "weather": 1.0,
+        "temp": 21.32,
+        "feel_temp": 25.0,
+        "humidity": 0.32,
+        "windspeed": 26.0027
+      },
+      "actual": 529.0
+    }
+  ],
+  "data": {
+    "n_train": 13903,
+    "n_test": 3476,
+    "seed": 42
+  },
+  "env": {
+    "sklearn": "1.7.2"
+  },
+  "trained_at": "2026-12-11T11:56:39+00:00",
+  "version": "20261211115639"
+}

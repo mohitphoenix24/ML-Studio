@@ -60,16 +60,48 @@ def test_batch(client):
     assert len(r.json()["results"]) == 5
 
 
-def test_metrics_and_drift(client):
-    client.post("/api/metrics/reset")
-    row = _row(client, "california_housing")
-    for _ in range(25):
-        client.post("/api/models/california_housing/predict", json={"features": row})
-    m = client.get("/api/metrics").json()
-    predict_route = next(r for r in m["routes"] if r["route"].endswith("/predict"))
-    assert predict_route["count"] == 25
-    assert m["window"]["latency_ms"]["p95"] >= m["window"]["latency_ms"]["p50"] > 0
-    assert m["totals"]["predictions"] == 25
-    d = client.get("/api/metrics/drift/california_housing").json()
-    assert d["n_samples"] == 25 and d["status"] in {"ok", "warning", "drift"}
-    assert "http_requests_total" in client.get("/metrics").text
+LINEAR, FOREST = "diabetes_linear_regression", "bike_sharing_random_forest"
+PREDICTION_BOUNDS = {LINEAR: (0, 400), FOREST: (0, 1000)}   # plausible output range for each target
+
+
+def test_all_models_listed_with_algorithm(client):
+    models = {m["name"]: m for m in client.get("/api/models").json()}
+    assert {"breast_cancer", "california_housing", LINEAR, FOREST} <= set(models)
+    assert models["california_housing"]["algorithm"] == "XGBoost"
+    assert models[LINEAR]["algorithm"] == "Linear Regression"
+    assert models[FOREST]["algorithm"] == "Random Forest"
+
+
+@pytest.mark.parametrize("name", [LINEAR, FOREST])
+def test_sklearn_regressors_predict_and_explain(client, name):
+    r = client.post(f"/api/models/{name}/predict", json={"features": _row(client, name), "explain": True})
+    assert r.status_code == 200
+    res = r.json()["result"]
+    lo, hi = PREDICTION_BOUNDS[name]
+    assert lo < res["prediction"] < hi
+    contribs = res["explanation"]["contributions"]
+    assert len(contribs) == len(_row(client, name))
+    assert [abs(c["contribution"]) for c in contribs] == sorted((abs(c["contribution"]) for c in contribs), reverse=True)
+
+
+def test_linear_regression_matches_its_coefficients_and_explanation_is_exact(client):
+    meta = client.get(f"/api/models/{LINEAR}").json()
+    row = _row(client, LINEAR)
+    res = client.post(f"/api/models/{LINEAR}/predict", json={"features": row, "explain": True}).json()["result"]
+    by_hand = meta["model"]["intercept"] + sum(meta["model"]["coefficients"][f] * v for f, v in row.items())
+    assert res["prediction"] == pytest.approx(by_hand, abs=1e-4)
+    exp = res["explanation"]
+    assert exp["exact"] is True
+    assert exp["base_value"] + sum(c["contribution"] for c in exp["contributions"]) == pytest.approx(res["prediction"], abs=1e-4)
+
+
+def test_random_forest_explanation_is_flagged_as_an_estimate(client):
+    res = client.post(f"/api/models/{FOREST}/predict", json={"features": _row(client, FOREST), "explain": True}).json()["result"]
+    assert res["explanation"]["exact"] is False
+
+
+def test_random_forest_learned_the_daily_rhythm(client):
+    row = {**_row(client, FOREST), "workingday": 1, "holiday": 0}
+    night = client.post(f"/api/models/{FOREST}/predict", json={"features": {**row, "hour": 3}}).json()["result"]["prediction"]
+    rush = client.post(f"/api/models/{FOREST}/predict", json={"features": {**row, "hour": 17}}).json()["result"]["prediction"]
+    assert rush > 3 * night   # evening rush hour is far busier than 3 a.m.

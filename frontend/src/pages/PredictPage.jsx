@@ -8,14 +8,26 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 // Plain-language one-liners (the backend's own description is terse); fall back to it for any other model.
 const PLAIN = {
   breast_cancer: (n) => `Estimates whether a breast mass is malignant or benign from ${n} measurements of cell-nucleus size, shape and texture, taken from digitised images.`,
+  diabetes: (n) => `Estimates how far a patient's diabetes will have progressed after one year, from ${n} routine measurements such as age, BMI, blood pressure and blood-serum values.`,
+  bike_sharing: (n) => `Estimates how many bikes a city bike-share system will rent in a given hour, from ${n} inputs such as the hour, day, weather and temperature.`,
   california_housing: (n) => `Estimates the median house value of a California neighbourhood from ${n} local statistics such as income, house age and location.`,
 }
+// One colour per algorithm (see [data-algo] in styles.css), so the user can tell at a glance which model they are looking at.
+const ALGO = {
+  'XGBoost': { id: 'xgboost', blurb: 'Boosted trees: each new tree corrects the mistakes of the ones before it.' },
+  'Linear Regression': { id: 'linear', blurb: 'A straight-line formula: every input adds or subtracts a fixed amount.' },
+  'Random Forest': { id: 'forest', blurb: 'Many decision trees, each seeing different data; the answer is their average.' },
+}
+// Slider range = 1st to 99th percentile of the training data; whole-number inputs (hour, season...) snap to whole numbers.
+const rangeOf = (f) => (f.integer ? [Math.ceil(f.p01), Math.max(Math.ceil(f.p01), Math.floor(f.p99))] : [f.p01, f.p99])
 const GROUP_COLORS = ['var(--accent)', 'var(--series-3)', 'var(--series-2)', '#e08a1e']
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
 export default function PredictPage({ meta }) {
   const features = meta.features
   const isReg = meta.task === 'regression'
+  const algorithm = meta.model?.algorithm || 'XGBoost'
+  const algo = ALGO[algorithm] || { id: 'other', blurb: '' }
   const initial = useMemo(() => Object.fromEntries(features.map((f) => [f.name, String(Number(f.median.toPrecision(5)))])), [features])
   const [values, setValues] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -40,8 +52,9 @@ export default function PredictPage({ meta }) {
   // Fill every input with random in-range values and run the model straight away.
   const randomize = () => {
     const vals = Object.fromEntries(features.map((f) => {
-      const v = f.p01 + Math.random() * (f.p99 - f.p01)
-      return [f.name, String(Number(v.toPrecision(4)))]
+      const [lo, hi] = rangeOf(f)
+      const v = lo + Math.random() * (hi - lo)
+      return [f.name, String(f.integer ? Math.round(v) : Number(v.toPrecision(4)))]
     }))
     setValues(vals)
     setActual(null)
@@ -94,11 +107,12 @@ export default function PredictPage({ meta }) {
 
   return (
     <form className="fade-in predict" onSubmit={submit} noValidate>
-      <div className="page-head">
+      <div className="page-head" data-algo={algo.id}>
         <h1>{meta.title}</h1>
-        <p className="lead">{PLAIN[meta.name] ? PLAIN[meta.name](features.length) : meta.description}</p>
+        <p className="lead">{PLAIN[meta.dataset ?? meta.name] ? PLAIN[meta.dataset ?? meta.name](features.length) : meta.description}</p>
         <div className="algo">
-          <span className="algo-badge">Trained with XGBoost</span>
+          <span className="algo-badge"><span className="algo-k">Trained with</span><b>{algorithm}</b></span>
+          {algo.blurb && <span className="algo-blurb">{algo.blurb}</span>}
           {!isReg && meta.metrics?.test?.accuracy != null && <span>{fmtPct(meta.metrics.test.accuracy)} test accuracy</span>}
           {isReg && meta.metrics?.test?.r2 != null && <span>R² {meta.metrics.test.r2.toFixed(2)} on test data</span>}
         </div>
@@ -147,7 +161,7 @@ export default function PredictPage({ meta }) {
                 </div>
                 {out.data.warnings?.length > 0 && (
                   <div className="warnbox" role="status">
-                    <b>⚠ Some inputs are outside the training range.</b> Tree models can't extrapolate, so treat this result with caution.
+                    <b>⚠ Some inputs are outside the training range.</b> Predictions this far from the data the model learned from are unreliable.
                     <ul>{out.data.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
                   </div>
                 )}
@@ -161,6 +175,7 @@ export default function PredictPage({ meta }) {
               <p className="sub">
                 Top feature contributions ({isReg ? (meta.target.unit === '$100k' ? 'in $100k' : meta.target.unit || '') : 'log-odds toward ' + names[1]}).
                 Blue pushes the result up, red pushes it down.
+                {res.explanation.exact === false && ' Estimated by swapping each input for a typical value and measuring how much the result moves.'}
               </p>
               <div className="chart" style={{ height: 36 + contribs.length * 30 }}>
                 <ResponsiveContainer>
@@ -175,7 +190,9 @@ export default function PredictPage({ meta }) {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="muted mono small">baseline {res.explanation.base_value.toFixed(3)} + contributions = model output</div>
+              <div className="muted mono small">{res.explanation.exact === false
+                ? `typical value ${res.explanation.base_value.toFixed(3)}; contributions are estimates and need not add up exactly`
+                : `baseline ${res.explanation.base_value.toFixed(3)} + contributions = model output`}</div>
             </div>
           )}
         </div>
@@ -203,16 +220,16 @@ export default function PredictPage({ meta }) {
                 const raw = values[f.name]
                 const num = Number(raw)
                 const outside = raw !== '' && Number.isFinite(num) && (num < f.min || num > f.max)
-                const lo = f.p01, hi = f.p99
+                const [lo, hi] = rangeOf(f)
                 return (
                   <div className={`field ${outside ? 'out' : ''}`} key={f.name}>
                     <div className="field-top">
                       <label htmlFor={`f-${f.name}`}>{f.name}{f.unit && <span className="unit"> ({f.unit})</span>}</label>
-                      <input id={`f-${f.name}`} className="input" type="number" inputMode="decimal" step="any"
+                      <input id={`f-${f.name}`} className="input" type="number" inputMode={f.integer ? 'numeric' : 'decimal'} step={f.integer ? 1 : 'any'}
                         value={raw} onChange={(e) => edit(f.name, e.target.value)} />
                     </div>
                     {f.description && <div className="desc">{f.description}</div>}
-                    <input type="range" aria-label={`${f.name} slider`} min={lo} max={hi} step={stepFor(lo, hi)}
+                    <input type="range" aria-label={`${f.name} slider`} min={lo} max={hi} step={f.integer ? 1 : stepFor(lo, hi)}
                       style={{ '--pct': `${hi > lo ? ((clamp(Number.isFinite(num) ? num : f.median, lo, hi) - lo) / (hi - lo)) * 100 : 0}%` }}
                       value={Number.isFinite(num) ? clamp(num, lo, hi) : f.median}
                       onChange={(e) => edit(f.name, String(Number(Number(e.target.value).toPrecision(5))))} />

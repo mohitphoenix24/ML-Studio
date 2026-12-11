@@ -1,84 +1,69 @@
 # MLStudio
 
-End-to-end ML app: **train in a notebook → serve with FastAPI → use from a React UI**, with live latency/throughput/drift monitoring.
+End-to-end ML app: **train in a notebook → serve with FastAPI → use from a React UI**, deployed on AWS (ECS Fargate behind an ALB) with the UI on Netlify and a GitHub Actions CI/CD pipeline.
+
+Pick a model in the UI, change its inputs, and see the prediction, the timing, and which inputs drove the result.
+
+| Model | Algorithm | Dataset | Task |
+|---|---|---|---|
+| Breast Cancer Wisconsin | XGBoost | 569 tumours, 30 measurements | classification |
+| California Housing | XGBoost | 20,640 census blocks, 8 inputs | regression |
+| Diabetes Progression | Linear Regression | 442 patients, 10 measurements | regression |
+| Bike Sharing Demand | Random Forest | 17,379 hourly records, 12 inputs | regression |
 
 ```
-xgb-mlops-platform/
 ├── notebooks/
-│   ├── 01_train_xgboost.ipynb        # ALL the ML: data, CV hyperparameter tuning, evaluation, saves the models
-│   ├── 02_inference_and_latency.ipynb# loads saved models, benchmarks latency vs batch size / HTTP overhead
-│   └── requirements.txt
-├── models/                           # written by notebook 01, read by the API
-│   ├── california_housing/{model.json, model.pkl, metadata.json}
-│   └── breast_cancer/{model.json, model.pkl, metadata.json}
-├── backend/                          # FastAPI
-│   ├── app/
-│   │   ├── main.py                   # app factory, lifespan loads models, /metrics (Prometheus)
-│   │   ├── api/routes.py             # /api/models, /predict, /predict/batch, /api/metrics, /api/metrics/drift
-│   │   ├── services/model_service.py # model registry, prediction + SHAP explanations
-│   │   ├── monitoring/               # latency middleware, in-memory metric store, Prometheus instruments
-│   │   ├── core/config.py            # settings (env prefix XGB_)
-│   │   └── schemas.py
-│   └── tests/
-├── frontend/                         # React + Vite + Recharts
-│   └── src/{App.jsx, pages/{PredictPage,MonitorPage,ModelPage}.jsx, components/, lib/}
-├── scripts/dev.sh                    # start backend + frontend together
-└── Makefile
+│   ├── 01_train_xgboost.ipynb            # XGBoost: tuning with K-fold CV, evaluation, saves both XGBoost models
+│   ├── 03_train_linear_regression.ipynb  # diabetes progression
+│   ├── 04_train_random_forest.ipynb      # bike-sharing demand, tuned with K-fold CV
+│   ├── mlstudio_common.py                # shared data loading / metrics / model export for 03 and 04
+│   └── 02_inference_and_latency.ipynb    # benchmarks latency vs batch size / HTTP overhead
+├── models/<name>/                        # written by the notebooks, read by the API
+│   ├── {model.json, metadata.json}       # XGBoost models (native JSON, no pickle)
+│   └── {model.joblib, metadata.json}     # scikit-learn models
+├── backend/app/                          # FastAPI: api/routes.py, services/model_service.py, core/config.py, schemas.py
+├── frontend/src/                         # React + Vite + Recharts (App.jsx, pages/PredictPage.jsx)
+├── terraform/                            # AWS: VPC, ALB, ECS Fargate + autoscaling, ECR, IAM, GitHub OIDC role
+├── .github/workflows/                    # ci.yml (tests/builds) and deploy-backend.yml (ECS rollout)
+├── scripts/                              # dev.sh (local), deploy.sh (build, push, roll ECS)
+└── netlify.toml                          # frontend build settings
 ```
 
 ## Quick start
 
 ```bash
 make setup      # venv + pip + npm (once)
-make train      # runs notebook 01 headless -> models/   (or: make notebook, then Run All)
+make train      # runs all three training notebooks headless -> models/   (or one: make train-linear / train-forest / train-xgboost)
 make dev        # starts API (:8000) + UI (:5173) together, Ctrl+C stops both
-# or separately: make api  /  make ui
 make test       # backend tests
 ```
 
-## The ML (notebook 01)
+## The ML
 
-* Datasets from `sklearn.datasets`: **California Housing** (regression, 8 features) and **Breast Cancer Wisconsin** (classification, 30 features).
-* **Hyperparameter validation:** `RandomizedSearchCV` over 9 XGBoost parameters, 40 candidates × 5-fold CV (stratified for classification), scored on the *train split only*. Train-vs-validation scores are kept per candidate so over-fitting is visible.
-* The untouched **test set** is used once, after tuning, and compared against baselines (mean/prior, Ridge/Logistic).
-* Models are saved in XGBoost's native JSON format (no pickle) with a `metadata.json` that drives the UI (feature ranges, metrics, tuned params, CV trials, learning curve, importance, sample rows).
-
-## The app
-
-| Page | What it does |
-|---|---|
-| **Predict** | Form generated from the model's metadata (inputs, sliders, ranges). Load a real example, randomise, run. Shows the prediction, model-vs-round-trip latency, out-of-range warnings, and a SHAP "why this prediction" chart. |
-| **Monitoring** | p50/p95/p99 latency over time, throughput, latency histogram, per-endpoint stats, 5xx rate, and **input drift** vs. the training distribution. A traffic simulator generates load (with optional drifted inputs). |
-| **Model** | Test metrics vs baselines, learning curve, feature importance, chosen hyperparameters, top CV trials. |
-
-API metrics are also exposed at `GET /metrics` in Prometheus format (`http_request_duration_seconds`, `model_inference_duration_seconds`, `predictions_total`, …).
+* Every notebook follows the same flow: load data → split (seed 42, 20 % test) → tune with K-fold cross-validation → evaluate **once** on the untouched test set against a do-nothing baseline → save to `models/`.
+* **XGBoost** and **Random Forest** use `RandomizedSearchCV`. **Linear Regression** has nothing to tune, so cross-validation is only a stability check.
+* Each model saves a `metadata.json` that drives the UI: feature ranges, descriptions, test metrics, baselines, importance, tuning trials and sample rows.
+* Explanations ("what drove this result"): XGBoost uses its built-in SHAP contributions and Linear Regression uses exact coefficient × (value − average); both add up to the prediction. Random Forest uses an estimate (swap each input for its average and measure the change), which the UI labels as approximate.
 
 ## API
 
 ```bash
 curl -s localhost:8000/api/models
-curl -s -X POST localhost:8000/api/models/california_housing/predict -H 'content-type: application/json' \
-  -d '{"features":{"MedInc":5,"HouseAge":20,"AveRooms":6,"AveBedrms":1,"Population":1500,"AveOccup":3,"Latitude":34,"Longitude":-118},"explain":true}'
+curl -s -X POST localhost:8000/api/models/diabetes_linear_regression/predict -H 'content-type: application/json' \
+  -d '{"features":{"age":50,"sex":1,"bmi":26,"bp":95,"s1":190,"s2":115,"s3":50,"s4":4,"s5":4.6,"s6":91},"explain":true}'
 ```
 
-## Notes
-
-* Tree models can't extrapolate. The API returns `warnings` for inputs outside the training range, and the drift panel flags sustained shifts.
-* Dashboard metrics live in memory (reset on restart); use the Prometheus endpoint for durable history.
-* If your shell exports a `PYTHONPATH` (e.g. a ROS workspace), the Makefile clears it so it can't shadow the venv.
+Inputs outside the training range come back with `warnings`. Interactive docs are at `/docs`.
 
 ## Deploying
 
-Full step-by-step (ECR, App Runner, Vercel, availability tests): see [DEPLOY.md](DEPLOY.md).
-
-**Backend (Docker → AWS).** `docker build -t xgb-api .` (from the project root; the image bakes in `models/`), or `docker compose up --build` to try it locally on :8000.
-Push the image to ECR and run it on App Runner (simplest, gives you https) or ECS Fargate behind an ALB (needs an ACM certificate for https). Port 8000, health check `GET /api/health`.
-Keep it at **one worker per container** (metrics live in process memory) and scale by adding containers.
+* **Backend:** a push to `main` runs CI; if backend files changed (`backend/`, `models/`, `Dockerfile`, `scripts/deploy.sh`), the deploy workflow waits for approval, builds the image, pushes it to ECR and rolls the ECS service. Run `./scripts/deploy.sh` to do the same by hand.
+* **Frontend:** Netlify builds `frontend/` on every push that changes it (settings in `netlify.toml`) and proxies `/api/*` to the load balancer via `frontend/public/_redirects`.
+* **Infrastructure:** `terraform/` (applied by hand, not by CI). One uvicorn worker per container; scale by adding containers (autoscaling is 1–3 tasks at 60 % CPU).
+* `models/*.joblib` must be loaded by the scikit-learn version that saved them, so `backend/requirements.txt` pins it.
 
 | Env var (backend) | Example |
 |---|---|
-| `XGB_CORS_ORIGINS` | `["https://your-app.vercel.app"]` (JSON list) |
+| `XGB_CORS_ORIGINS` | `["https://your-app.netlify.app"]` (JSON list; not needed behind the Netlify proxy) |
 
-**Frontend (static → Vercel / Netlify).** Root directory `frontend`, build `npm run build`, output `dist`.
-Set `VITE_API_URL` to the backend's public **https** URL (build-time variable; redeploy after changing it).
-Routing is hash-based, so no rewrite rules are needed.
+Older step-by-step guides ([DEPLOY.md](DEPLOY.md), [DEPLOY_CONSOLE.md](DEPLOY_CONSOLE.md)) describe an earlier App Runner / console setup.

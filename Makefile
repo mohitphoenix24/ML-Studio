@@ -1,16 +1,24 @@
 # PYTHONPATH= clears any inherited path (e.g. ROS workspaces) that can shadow the venv's packages.
 PY  := PYTHONPATH= $(CURDIR)/.venv/bin/python
-NB  := PYTHONPATH= PATH=$(CURDIR)/.venv/bin:$$PATH .venv/bin/python -m jupyter
+NB  := PYTHONPATH= PATH=$(CURDIR)/.venv/bin:$$PATH $(CURDIR)/.venv/bin/python -m jupyter
 
-.PHONY: setup train notebook dev api ui test build clean-models
+.PHONY: setup train train-xgboost train-linear train-forest notebook dev api ui test build clean-models
 
 setup:                     ## create venv, install python + node deps
 	python3 -m venv .venv
 	.venv/bin/pip install -r backend/requirements-dev.txt -r notebooks/requirements.txt
 	cd frontend && npm install
 
-train:                     ## run the training notebook headlessly -> writes models/
+train: train-xgboost train-linear train-forest   ## train every model -> writes models/
+
+train-xgboost:             ## 01: XGBoost (breast cancer + california housing)
 	cd notebooks && $(NB) nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 01_train_xgboost.ipynb
+
+train-linear:              ## 03: linear regression (diabetes progression)
+	cd notebooks && $(NB) nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 03_train_linear_regression.ipynb
+
+train-forest:              ## 04: random forest (bike sharing)
+	cd notebooks && $(NB) nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 04_train_random_forest.ipynb
 
 notebook:                  ## open JupyterLab
 	cd notebooks && $(NB) lab
@@ -18,7 +26,7 @@ notebook:                  ## open JupyterLab
 dev:                       ## start backend + frontend together (Ctrl+C stops both)
 	./scripts/dev.sh
 
-api:                       ## FastAPI on :8000 (docs at /docs, Prometheus at /metrics)
+api:                       ## FastAPI on :8000 (docs at /docs)
 	cd backend && $(PY) -m uvicorn app.main:app --reload --port 8000
 
 ui:                        ## React dev server on :5173 (proxies /api to :8000)
