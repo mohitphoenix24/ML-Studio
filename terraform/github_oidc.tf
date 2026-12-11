@@ -1,5 +1,8 @@
 # GitHub Actions -> AWS without stored keys: GitHub presents a short-lived OIDC token, AWS exchanges it for
-# temporary credentials of the role below. Only workflows running on the `main` branch of var.github_repo can assume it.
+# temporary credentials of the role below. Only jobs of var.github_repo that run in the `production` environment can assume it
+# (the deploy workflow sets `environment: production`, which changes the token's `sub` claim from ref:... to environment:...).
+# GitHub's token subject embeds immutable owner/repo IDs (owner@ID/repo@ID), so a renamed or re-created repo cannot impersonate this one.
+# The environment itself is restricted to the main branch in GitHub, so main-only is still enforced.
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
@@ -21,7 +24,7 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = ["repo:${var.github_repo_subject}:environment:production"]
     }
   }
 }

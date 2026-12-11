@@ -86,3 +86,9 @@ variable "github_repo" {
   type        = string
   default     = "mohitphoenix24/ML-Studio"
 }
+
+variable "github_repo_subject" {
+  description = "Repo as it appears in GitHub's OIDC token subject: owner@<owner-id>/repo@<repo-id> (seen in CloudTrail on a login attempt)."
+  type        = string
+  default     = "mohitphoenix24@242956059/ML-Studio@1492521884"
+}

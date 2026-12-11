@@ -46,15 +46,16 @@ echo "==> 4/6 new task definition revision"
 CURRENT_TD="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --region "$REGION" \
   --query 'services[0].taskDefinition' --output text)"
 [[ "$CURRENT_TD" == arn:* ]] || die "service $SERVICE not found in cluster $CLUSTER"
-NEW_TD="$(aws ecs describe-task-definition --task-definition "$CURRENT_TD" --region "$REGION" --query taskDefinition --output json \
+TD_FILE="$(mktemp)"; trap 'rm -f "$TD_FILE"' EXIT   # a real file works on AWS CLI v1 and v2 (v2 rejects file:///dev/stdin)
+aws ecs describe-task-definition --task-definition "$CURRENT_TD" --region "$REGION" --query taskDefinition --output json \
   | NEW_IMAGE="$IMAGE" python3 -I -c '
 import json, os, sys
 td = json.load(sys.stdin)
 for k in ("taskDefinitionArn","revision","status","requiresAttributes","compatibilities","registeredAt","registeredBy"):
     td.pop(k, None)
 td["containerDefinitions"][0]["image"] = os.environ["NEW_IMAGE"]
-print(json.dumps(td))' \
-  | aws ecs register-task-definition --region "$REGION" --cli-input-json file:///dev/stdin --query taskDefinition.taskDefinitionArn --output text)"
+print(json.dumps(td))' > "$TD_FILE"
+NEW_TD="$(aws ecs register-task-definition --region "$REGION" --cli-input-json "file://${TD_FILE}" --query taskDefinition.taskDefinitionArn --output text)"
 echo "    registered ${NEW_TD}"
 
 echo "==> 5/6 update service (stop-before-start: expect ~1-2 min of downtime)"
