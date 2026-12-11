@@ -117,7 +117,7 @@ export default function PredictPage({ meta }) {
         <h1>{meta.title}</h1>
         <p className="lead">{PLAIN[meta.dataset ?? meta.name] ? PLAIN[meta.dataset ?? meta.name](features.length) : meta.description}</p>
         <div className="algo">
-          <span className="algo-badge"><span className="algo-k">Trained with</span><b>{algorithm}</b></span>
+          <span className="algo-name"><span className="algo-k">Trained with</span><b>{algorithm}</b></span>
           {!isReg && meta.metrics?.test?.accuracy != null && <span>{fmtPct(meta.metrics.test.accuracy)} test accuracy</span>}
           {isReg && meta.metrics?.test?.r2 != null && <span>R² {meta.metrics.test.r2.toFixed(2)} on test data</span>}
         </div>

@@ -96,15 +96,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .page-head h1 { font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
 .page-head .lead { color: var(--text-secondary); font-size: 17px; line-height: 1.55; margin-top: 10px; max-width: 68ch; }
 .page-head { border-left: 5px solid var(--algo, var(--accent)); padding-left: 16px; }
-/* one colour per algorithm; white text on each stays above 4.5:1 */
-[data-algo="xgboost"] { --algo: #c026d3; }
-[data-algo="linear"]  { --algo: #2563eb; }
-[data-algo="forest"]  { --algo: #0b7d5f; }
-.algo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; color: var(--text-secondary); font-size: 13.5px; font-weight: 500; }
-.algo-badge { display: inline-flex; align-items: baseline; gap: 8px; background: var(--algo, var(--accent)); color: #fff; border-radius: 12px; padding: 9px 16px;
-  box-shadow: 0 6px 18px -6px var(--algo, var(--accent)); }
-.algo-badge .algo-k { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-.algo-badge b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+/* One colour per algorithm. It appears only as text, a small marker and the bar beside the title, never as a filled box:
+   a solid coloured block reads as a button and gets confused with "Run prediction". */
+[data-algo="xgboost"] { --algo: #c026d3; --algo-text: #a21caf; }
+[data-algo="linear"]  { --algo: #2563eb; --algo-text: #1d4ed8; }
+[data-algo="forest"]  { --algo: #0b7d5f; --algo-text: #047857; }
+@media (prefers-color-scheme: dark) {
+  [data-algo="xgboost"] { --algo-text: #e879f9; }
+  [data-algo="linear"]  { --algo-text: #7db4ff; }
+  [data-algo="forest"]  { --algo-text: #3ddba6; }
+}
+.algo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 14px; color: var(--text-secondary); font-size: 14px; font-weight: 500; }
+.algo-name { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
+.algo-name::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--algo, var(--accent)); flex: none; }
+.algo-name .algo-k { color: var(--text-muted); font-weight: 500; }
+.algo-name b { color: var(--algo-text, var(--text-primary)); font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.algo-name + span { padding-left: 18px; border-left: 1px solid var(--border); }
 
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .why h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
@@ -226,3 +233,5 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
   .fields { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@media (max-width: 720px) { .algo-name + span { padding-left: 0; border-left: 0; } }
