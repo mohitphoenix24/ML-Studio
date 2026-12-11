@@ -28,7 +28,7 @@
     },
     {
       "name": "sex",
-      "description": "Sex (the dataset only codes it as 1 or 2)",
+      "description": "The dataset does not say which code is which; female/male is inferred from HDL cholesterol levels",
       "unit": null,
       "group": null,
       "min": 1.0,
@@ -42,11 +42,11 @@
       "categories": [
         {
           "value": 1,
-          "label": "Code 1"
+          "label": "Female"
         },
         {
           "value": 2,
-          "label": "Code 2"
+          "label": "Male"
         }
       ]
     },
@@ -413,6 +413,6 @@
   "env": {
     "sklearn": "1.7.2"
   },
-  "trained_at": "2026-12-11T12:28:12+00:00",
-  "version": "20261211122812"
+  "trained_at": "2026-12-11T12:48:25+00:00",
+  "version": "20261211124825"
 }

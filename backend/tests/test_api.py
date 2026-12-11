@@ -173,7 +173,7 @@ def test_label_for_a_numeric_only_model_is_rejected_and_batch_accepts_labels(cli
 
 def test_binary_category_on_the_linear_model(client):
     row = _row(client, LINEAR)
-    a = _predict(client, LINEAR, {**row, "sex": "Code 1"}).json()["result"]["prediction"]
+    a = _predict(client, LINEAR, {**row, "sex": "Female"}).json()["result"]["prediction"]
     b = _predict(client, LINEAR, {**row, "sex": 1}).json()["result"]["prediction"]
-    c = _predict(client, LINEAR, {**row, "sex": "Code 2"}).json()["result"]["prediction"]
+    c = _predict(client, LINEAR, {**row, "sex": "Male"}).json()["result"]["prediction"]
     assert a == b and a != c

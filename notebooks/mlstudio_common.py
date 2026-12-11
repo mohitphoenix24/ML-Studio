@@ -30,13 +30,13 @@ def load_diabetes_progression() -> dict:
     """442 diabetes patients, 10 baseline measurements (real units), target = disease progression one year later."""
     b = load_diabetes(as_frame=True, scaled=False)
     info = {
-        "age": ("Age", "years"), "sex": ("Sex (the dataset only codes it as 1 or 2)", None), "bmi": ("Body mass index", "kg/m²"),
+        "age": ("Age", "years"), "sex": ("The dataset does not say which code is which; female/male is inferred from HDL cholesterol levels", None), "bmi": ("Body mass index", "kg/m²"),
         "bp": ("Average blood pressure", "mmHg"), "s1": ("Total serum cholesterol", "mg/dL"), "s2": ("LDL cholesterol (low-density)", "mg/dL"),
         "s3": ("HDL cholesterol (high-density)", "mg/dL"), "s4": ("Total cholesterol / HDL ratio", None),
         "s5": ("Log of serum triglycerides", None), "s6": ("Blood sugar level", "mg/dL"),
     }
     feature_info = {c: {"description": info[c][0], "unit": info[c][1], "group": None} for c in b.data.columns}
-    feature_info["sex"]["categories"] = cats("Code 1", "Code 2", start=1)
+    feature_info["sex"]["categories"] = cats("Female", "Male", start=1)   # inferred, see notebook 03
     return dict(
         dataset="diabetes", title="Diabetes Progression", task="regression", X=b.data.astype("float64"), y=b.target.astype("float64"),
         feature_info=feature_info,
