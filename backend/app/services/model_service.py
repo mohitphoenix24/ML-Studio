@@ -38,20 +38,50 @@ class LoadedModel:
 
     def __post_init__(self):
         self.feature_names = [f["name"] for f in self.meta["features"]]
+        # Categorical inputs: the model only sees numeric codes, the metadata maps label <-> code.
+        self.categories = {f["name"]: f["categories"] for f in self.meta["features"] if f.get("categories")}
+        self._code_of = {n: {c["label"].lower(): float(c["value"]) for c in cats} for n, cats in self.categories.items()}
+        self._label_of = {n: {float(c["value"]): c["label"] for c in cats} for n, cats in self.categories.items()}
 
     @property
     def task(self) -> str:
         return self.meta["task"]
 
-    def to_array(self, rows: list[dict[str, float]]) -> np.ndarray:
+    def _encode(self, i: int, name: str, value: Any) -> float:
+        """One input value -> the number the model was trained on. Categorical inputs accept the label or the code."""
+        if name in self.categories:
+            allowed = ", ".join(c["label"] for c in self.categories[name])
+            if isinstance(value, str):
+                code = self._code_of[name].get(value.strip().lower())
+                if code is None:
+                    raise InvalidInput(f"row {i}: {name}='{value}' is not a valid choice. Use one of: {allowed}")
+                return code
+            if float(value) in self._label_of[name]:
+                return float(value)
+            raise InvalidInput(f"row {i}: {name}={value:g} is not a valid code. Use one of: {allowed}")
+        if isinstance(value, str):
+            try:
+                return float(value)
+            except ValueError:
+                raise InvalidInput(f"row {i}: {name} must be a number, got '{value}'") from None
+        return float(value)
+
+    def encode(self, rows: list[dict[str, Any]]) -> list[list[float]]:
         for i, r in enumerate(rows):
             missing = set(self.feature_names) - r.keys()
             if missing:
                 raise InvalidInput(f"row {i}: missing features {sorted(missing)}")
-        arr = np.array([[r[f] for f in self.feature_names] for r in rows], dtype=np.float32)
+        return [[self._encode(i, f, r[f]) for f in self.feature_names] for i, r in enumerate(rows)]
+
+    def to_array(self, rows: list[dict[str, Any]]) -> np.ndarray:
+        arr = np.array(self.encode(rows), dtype=np.float32)
         if not np.isfinite(arr).all():
             raise InvalidInput("features must be finite numbers")
         return arr
+
+    def _display(self, name: str, code: float) -> float | str:
+        """What the UI should show for an input: the label for a categorical input, the number otherwise."""
+        return self._label_of[name][code] if name in self.categories else code
 
     def _contributions(self, arr: np.ndarray, raw: np.ndarray) -> np.ndarray:
         """Per-feature contributions, shape (rows, features + 1); the last column is the base value."""
@@ -76,9 +106,10 @@ class LoadedModel:
         out[:, -1] = float(self.estimator.predict(means[None, :])[0])
         return out
 
-    def predict(self, rows: list[dict[str, float]], explain: bool = False) -> tuple[list[dict], float]:
+    def predict(self, rows: list[dict[str, Any]], explain: bool = False) -> tuple[list[dict], float]:
         """Returns (results, model_latency_ms). Latency covers matrix build + inference (+ explanation)."""
         t0 = time.perf_counter()
+        encoded = self.encode(rows)
         arr = self.to_array(rows)
         if self.engine == "xgboost":
             raw = self.estimator.predict(xgb.DMatrix(arr, feature_names=self.feature_names))
@@ -102,7 +133,7 @@ class LoadedModel:
                 item["explanation"] = {
                     "base_value": float(c[-1]),
                     "contributions": sorted(
-                        ({"feature": f, "value": rows[i][f], "contribution": float(c[j])}
+                        ({"feature": f, "value": self._display(f, encoded[i][j]), "contribution": float(c[j])}
                          for j, f in enumerate(self.feature_names)),
                         key=lambda d: -abs(d["contribution"]),
                     ),

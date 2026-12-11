@@ -23,11 +23,12 @@
       "mean": 48.91501416430595,
       "std": 12.737205481189912,
       "median": 51.0,
-      "integer": true
+      "integer": true,
+      "categories": null
     },
     {
       "name": "sex",
-      "description": "Sex (coded 1 or 2)",
+      "description": "Sex (the dataset only codes it as 1 or 2)",
       "unit": null,
       "group": null,
       "min": 1.0,
@@ -37,7 +38,17 @@
       "mean": 1.4702549575070822,
       "std": 0.49911444824518403,
       "median": 1.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 1,
+          "label": "Code 1"
+        },
+        {
+          "value": 2,
+          "label": "Code 2"
+        }
+      ]
     },
     {
       "name": "bmi",
@@ -51,7 +62,8 @@
       "mean": 26.53682719546742,
       "std": 4.38000906982223,
       "median": 25.9,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "bp",
@@ -65,7 +77,8 @@
       "mean": 94.98957507082153,
       "std": 14.058121163262356,
       "median": 93.0,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "s1",
@@ -79,7 +92,8 @@
       "mean": 188.73654390934846,
       "std": 34.68002252007796,
       "median": 186.0,
-      "integer": true
+      "integer": true,
+      "categories": null
     },
     {
       "name": "s2",
@@ -93,7 +107,8 @@
       "mean": 114.92436260623228,
       "std": 30.37772547986885,
       "median": 112.8,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "s3",
@@ -107,7 +122,8 @@
       "mean": 49.51983002832861,
       "std": 12.759805560095716,
       "median": 48.0,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "s4",
@@ -121,7 +137,8 @@
       "mean": 4.080453257790368,
       "std": 1.2932460504348378,
       "median": 4.0,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "s5",
@@ -135,7 +152,8 @@
       "mean": 4.654751274787535,
       "std": 0.5239418693885562,
       "median": 4.6347,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "s6",
@@ -149,7 +167,8 @@
       "mean": 91.71671388101983,
       "std": 11.66356416987384,
       "median": 92.0,
-      "integer": true
+      "integer": true,
+      "categories": null
     }
   ],
   "target_distribution": {
@@ -394,6 +413,6 @@
   "env": {
     "sklearn": "1.7.2"
   },
-  "trained_at": "2026-12-11T11:56:38+00:00",
-  "version": "20261211115638"
+  "trained_at": "2026-12-11T12:28:12+00:00",
+  "version": "20261211122812"
 }

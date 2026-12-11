@@ -15,7 +15,7 @@ export function fmtTarget(value, target, { signed = false } = {}) {
   return `${sign}${abs.toPrecision(3)}${target?.unit ? ' ' + target.unit : ''}`
 }
 
-export const fmtFeature = (v) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : Number(v.toPrecision(4)).toString())
+export const fmtFeature = (v) => (typeof v === 'string' ? v : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : Number(v.toPrecision(4)).toString())
 
 // step for a slider/input given the feature's range
 export function stepFor(min, max) {

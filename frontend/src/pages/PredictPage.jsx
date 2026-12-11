@@ -20,6 +20,9 @@ const ALGO = {
 }
 // Slider range = 1st to 99th percentile of the training data; whole-number inputs (hour, season...) snap to whole numbers.
 const rangeOf = (f) => (f.integer ? [Math.ceil(f.p01), Math.max(Math.ceil(f.p01), Math.floor(f.p99))] : [f.p01, f.p99])
+// Categorical inputs (season, weather...) carry their choices in the metadata: [{ value: <code the model uses>, label: <what people see> }].
+// The form keeps the label; the API accepts the label and converts it to the code.
+const nearestLabel = (f, code) => f.categories.reduce((best, c) => (Math.abs(c.value - code) < Math.abs(best.value - code) ? c : best)).label
 const GROUP_COLORS = ['var(--accent)', 'var(--series-3)', 'var(--series-2)', '#e08a1e']
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
@@ -28,7 +31,7 @@ export default function PredictPage({ meta }) {
   const isReg = meta.task === 'regression'
   const algorithm = meta.model?.algorithm || 'XGBoost'
   const algo = ALGO[algorithm] || { id: 'other', blurb: '' }
-  const initial = useMemo(() => Object.fromEntries(features.map((f) => [f.name, String(Number(f.median.toPrecision(5)))])), [features])
+  const initial = useMemo(() => Object.fromEntries(features.map((f) => [f.name, f.categories?.length ? nearestLabel(f, f.median) : String(Number(f.median.toPrecision(5)))])), [features])
   const [values, setValues] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -45,13 +48,16 @@ export default function PredictPage({ meta }) {
     return [...m.entries()]
   }, [features])
 
-  const invalid = features.some((f) => values[f.name] === '' || !Number.isFinite(Number(values[f.name])))
+  const invalid = features.some((f) => (f.categories?.length
+    ? !f.categories.some((c) => c.label === values[f.name])
+    : values[f.name] === '' || !Number.isFinite(Number(values[f.name]))))
 
   const edit = (name, v) => { setValues((s) => ({ ...s, [name]: v })); setStale(true); setActual(null) }
 
   // Fill every input with random in-range values and run the model straight away.
   const randomize = () => {
     const vals = Object.fromEntries(features.map((f) => {
+      if (f.categories?.length) return [f.name, f.categories[Math.floor(Math.random() * f.categories.length)].label]
       const [lo, hi] = rangeOf(f)
       const v = lo + Math.random() * (hi - lo)
       return [f.name, String(f.integer ? Math.round(v) : Number(v.toPrecision(4)))]
@@ -65,7 +71,7 @@ export default function PredictPage({ meta }) {
     const id = ++reqId.current
     setBusy(true); setError('')
     try {
-      const payload = Object.fromEntries(features.map((f) => [f.name, Number(vals[f.name])]))
+      const payload = Object.fromEntries(features.map((f) => [f.name, f.categories?.length ? vals[f.name] : Number(vals[f.name])]))
       const r = await api.predict(meta.name, payload, true)
       if (id !== reqId.current) return // a newer request superseded this one
       setOut(r); setStale(false)
@@ -218,6 +224,33 @@ export default function PredictPage({ meta }) {
             <div className="fields">
               {fs.map((f) => {
                 const raw = values[f.name]
+                if (f.categories?.length) {
+                  // a choice, not a quantity: pills when there are few options, a dropdown when there are many
+                  const many = f.categories.length > 4
+                  return (
+                    <div className="field cat" key={f.name}>
+                      <div className="field-top">
+                        <label htmlFor={many ? `f-${f.name}` : undefined} id={`l-${f.name}`}>{f.name}</label>
+                        {many && (
+                          <select id={`f-${f.name}`} className="select field-select" value={raw} onChange={(e) => edit(f.name, e.target.value)}>
+                            {f.categories.map((c) => <option key={c.value} value={c.label}>{c.label}</option>)}
+                          </select>
+                        )}
+                      </div>
+                      {f.description && <div className="desc">{f.description}</div>}
+                      {!many && (
+                        <div className="seg" role="radiogroup" aria-labelledby={`l-${f.name}`}>
+                          {f.categories.map((c) => (
+                            <label key={c.value} className="seg-opt">
+                              <input type="radio" name={`f-${f.name}`} value={c.label} checked={raw === c.label} onChange={() => edit(f.name, c.label)} />
+                              <span>{c.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
                 const num = Number(raw)
                 const outside = raw !== '' && Number.isFinite(num) && (num < f.min || num > f.max)
                 const [lo, hi] = rangeOf(f)

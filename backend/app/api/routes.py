@@ -24,12 +24,14 @@ def _range_warnings(m: LoadedModel, features: dict[str, float]) -> list[str]:
     out = []
     for f in m.meta["features"]:
         v = features.get(f["name"])
-        if v is not None and (v < f["min"] or v > f["max"]):
+        if f["name"] in m.categories:
+            continue                       # a categorical input is either a valid choice or rejected with a 422
+        if isinstance(v, (int, float)) and (v < f["min"] or v > f["max"]):
             out.append(f"{f['name']}={v:g} is outside the training range [{f['min']:g}, {f['max']:g}]")
     return out
 
 
-def _run(m: LoadedModel, rows: list[dict[str, float]], explain: bool):
+def _run(m: LoadedModel, rows: list[dict], explain: bool):
     try:
         return m.predict(rows, explain=explain)
     except InvalidInput as e:

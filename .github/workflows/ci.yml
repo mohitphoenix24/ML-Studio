@@ -66,7 +66,8 @@ jobs:
           models = [m["name"] for m in get("/models")]
           assert len(models) >= 4, f"expected at least 4 models, got {models}"
           for n in models:
-              feats = {f["name"]: f["median"] for f in get(f"/models/{n}")["features"]}
+              # categorical inputs are sent as labels, exactly like the UI does
+              feats = {f["name"]: (f["categories"][0]["label"] if f.get("categories") else f["median"]) for f in get(f"/models/{n}")["features"]}
               req = u.Request(f"{B}/models/{n}/predict", json.dumps({"features": feats, "explain": True}).encode(), {"Content-Type": "application/json"})
               r = json.load(u.urlopen(req))
               print(n, "->", r["result"].get("prediction"), f"({r['inference_ms']:.1f} ms)")

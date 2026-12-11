@@ -105,3 +105,75 @@ def test_random_forest_learned_the_daily_rhythm(client):
     night = client.post(f"/api/models/{FOREST}/predict", json={"features": {**row, "hour": 3}}).json()["result"]["prediction"]
     rush = client.post(f"/api/models/{FOREST}/predict", json={"features": {**row, "hour": 17}}).json()["result"]["prediction"]
     assert rush > 3 * night   # evening rush hour is far busier than 3 a.m.
+
+
+# ---------- categorical inputs: the UI sends labels ("Fall"); the model only ever sees numeric codes ----------
+
+def _predict(client, name, features, explain=False):
+    return client.post(f"/api/models/{name}/predict", json={"features": features, "explain": explain})
+
+
+def test_metadata_lists_category_labels_only_for_categorical_inputs(client):
+    feats = {f["name"]: f for f in client.get(f"/api/models/{FOREST}").json()["features"]}
+    assert [c["label"] for c in feats["season"]["categories"]] == ["Winter", "Spring", "Summer", "Fall"]   # calendar order, checked against the data
+    assert [c["value"] for c in feats["season"]["categories"]] == [1, 2, 3, 4]
+    assert len(feats["month"]["categories"]) == 12 and len(feats["weekday"]["categories"]) == 7
+    assert not feats["hour"].get("categories") and not feats["temp"].get("categories")
+    assert not any(f.get("categories") for f in client.get("/api/models/california_housing").json()["features"])   # untouched models
+
+
+def test_category_label_and_code_give_identical_predictions(client):
+    row = _row(client, FOREST)
+    by_code = _predict(client, FOREST, {**row, "season": 3, "weather": 2, "weekday": 6}).json()["result"]["prediction"]
+    by_label = _predict(client, FOREST, {**row, "season": "Summer", "weather": "Misty", "weekday": "Saturday"}).json()["result"]["prediction"]
+    sloppy = _predict(client, FOREST, {**row, "season": "  sUMMER ", "weather": "misty", "weekday": "SATURDAY"}).json()["result"]["prediction"]
+    assert by_code == by_label == sloppy
+
+
+def test_category_choice_really_changes_the_prediction(client):
+    row = {**_row(client, FOREST), "hour": 17, "workingday": "Yes"}
+    clear = _predict(client, FOREST, {**row, "weather": "Clear"}).json()["result"]["prediction"]
+    heavy = _predict(client, FOREST, {**row, "weather": "Heavy rain"}).json()["result"]["prediction"]
+    assert clear != heavy
+
+
+@pytest.mark.parametrize("bad", ["monsoon", "", 2.5, 9, 0])
+def test_invalid_category_is_rejected_with_the_allowed_choices(client, bad):
+    r = _predict(client, FOREST, {**_row(client, FOREST), "season": bad})
+    assert r.status_code == 422
+    assert "Winter, Spring, Summer, Fall" in r.json()["detail"]
+
+
+def test_categorical_inputs_never_trigger_range_warnings(client):
+    assert _predict(client, FOREST, {**_row(client, FOREST), "season": "Winter", "holiday": "Yes"}).json()["warnings"] == []
+
+
+def test_explanation_shows_labels_for_categories_and_numbers_for_the_rest(client):
+    row = {**_row(client, FOREST), "season": "Fall", "weather": "Light rain", "temp": 21.5}
+    contribs = {c["feature"]: c["value"] for c in _predict(client, FOREST, row, explain=True).json()["result"]["explanation"]["contributions"]}
+    assert contribs["season"] == "Fall" and contribs["weather"] == "Light rain"
+    assert contribs["temp"] == pytest.approx(21.5)
+
+
+def test_numeric_inputs_accept_numeric_strings_but_not_words(client):
+    row = _row(client, FOREST)
+    assert _predict(client, FOREST, {**row, "temp": "20"}).status_code == 200
+    r = _predict(client, FOREST, {**row, "temp": "warm"})
+    assert r.status_code == 422 and "temp" in r.json()["detail"]
+
+
+def test_label_for_a_numeric_only_model_is_rejected_and_batch_accepts_labels(client):
+    row = _row(client, FOREST)
+    assert _predict(client, "california_housing", {**_row(client, "california_housing"), "MedInc": "high"}).status_code == 422
+    rows = [{**row, "season": s} for s in ("Winter", "Spring", "Summer", "Fall")]
+    r = client.post(f"/api/models/{FOREST}/predict/batch", json={"rows": rows})
+    assert r.status_code == 200 and len(r.json()["results"]) == 4
+    assert client.post(f"/api/models/{FOREST}/predict/batch", json={"rows": [{**row, "season": "nope"}]}).status_code == 422
+
+
+def test_binary_category_on_the_linear_model(client):
+    row = _row(client, LINEAR)
+    a = _predict(client, LINEAR, {**row, "sex": "Code 1"}).json()["result"]["prediction"]
+    b = _predict(client, LINEAR, {**row, "sex": 1}).json()["result"]["prediction"]
+    c = _predict(client, LINEAR, {**row, "sex": "Code 2"}).json()["result"]["prediction"]
+    assert a == b and a != c

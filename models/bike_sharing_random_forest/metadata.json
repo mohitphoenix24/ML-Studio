@@ -13,7 +13,7 @@
   "features": [
     {
       "name": "season",
-      "description": "Season (1 spring, 2 summer, 3 fall, 4 winter)",
+      "description": "Season of the year",
       "unit": null,
       "group": null,
       "min": 1.0,
@@ -23,11 +23,29 @@
       "mean": 2.509242609508739,
       "std": 1.1067772730544123,
       "median": 3.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 1,
+          "label": "Winter"
+        },
+        {
+          "value": 2,
+          "label": "Spring"
+        },
+        {
+          "value": 3,
+          "label": "Summer"
+        },
+        {
+          "value": 4,
+          "label": "Fall"
+        }
+      ]
     },
     {
       "name": "year",
-      "description": "Year (0 = 2011, 1 = 2012)",
+      "description": "Year of the record (the system grew between the two years)",
       "unit": null,
       "group": null,
       "min": 0.0,
@@ -37,7 +55,17 @@
       "mean": 0.5020499172840395,
       "std": 0.4999957978214703,
       "median": 1.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 0,
+          "label": "2011"
+        },
+        {
+          "value": 1,
+          "label": "2012"
+        }
+      ]
     },
     {
       "name": "month",
@@ -51,7 +79,57 @@
       "mean": 6.552974178234913,
       "std": 3.4368014628884986,
       "median": 7.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 1,
+          "label": "January"
+        },
+        {
+          "value": 2,
+          "label": "February"
+        },
+        {
+          "value": 3,
+          "label": "March"
+        },
+        {
+          "value": 4,
+          "label": "April"
+        },
+        {
+          "value": 5,
+          "label": "May"
+        },
+        {
+          "value": 6,
+          "label": "June"
+        },
+        {
+          "value": 7,
+          "label": "July"
+        },
+        {
+          "value": 8,
+          "label": "August"
+        },
+        {
+          "value": 9,
+          "label": "September"
+        },
+        {
+          "value": 10,
+          "label": "October"
+        },
+        {
+          "value": 11,
+          "label": "November"
+        },
+        {
+          "value": 12,
+          "label": "December"
+        }
+      ]
     },
     {
       "name": "hour",
@@ -65,11 +143,12 @@
       "mean": 11.557145939725238,
       "std": 6.911678333481693,
       "median": 12.0,
-      "integer": true
+      "integer": true,
+      "categories": null
     },
     {
       "name": "holiday",
-      "description": "Public holiday (1 = yes)",
+      "description": "Public holiday",
       "unit": null,
       "group": null,
       "min": 0.0,
@@ -79,11 +158,21 @@
       "mean": 0.028698841976551825,
       "std": 0.16695873276279002,
       "median": 0.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 0,
+          "label": "No"
+        },
+        {
+          "value": 1,
+          "label": "Yes"
+        }
+      ]
     },
     {
       "name": "weekday",
-      "description": "Day of week (0 = Sunday)",
+      "description": "Day of the week",
       "unit": null,
       "group": null,
       "min": 0.0,
@@ -93,11 +182,41 @@
       "mean": 2.998201826943825,
       "std": 2.011277902396141,
       "median": 3.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 0,
+          "label": "Sunday"
+        },
+        {
+          "value": 1,
+          "label": "Monday"
+        },
+        {
+          "value": 2,
+          "label": "Tuesday"
+        },
+        {
+          "value": 3,
+          "label": "Wednesday"
+        },
+        {
+          "value": 4,
+          "label": "Thursday"
+        },
+        {
+          "value": 5,
+          "label": "Friday"
+        },
+        {
+          "value": 6,
+          "label": "Saturday"
+        }
+      ]
     },
     {
       "name": "workingday",
-      "description": "Working day (1 = yes)",
+      "description": "Working day (not a weekend or holiday)",
       "unit": null,
       "group": null,
       "min": 0.0,
@@ -107,11 +226,21 @@
       "mean": 0.6795655613896281,
       "std": 0.46664355686415265,
       "median": 1.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 0,
+          "label": "No"
+        },
+        {
+          "value": 1,
+          "label": "Yes"
+        }
+      ]
     },
     {
       "name": "weather",
-      "description": "Weather (1 clear, 2 misty, 3 rain, 4 heavy rain)",
+      "description": "Weather conditions",
       "unit": null,
       "group": null,
       "min": 1.0,
@@ -121,7 +250,25 @@
       "mean": 1.4260231604689635,
       "std": 0.6388186349838822,
       "median": 1.0,
-      "integer": true
+      "integer": true,
+      "categories": [
+        {
+          "value": 1,
+          "label": "Clear"
+        },
+        {
+          "value": 2,
+          "label": "Misty"
+        },
+        {
+          "value": 3,
+          "label": "Light rain"
+        },
+        {
+          "value": 4,
+          "label": "Heavy rain"
+        }
+      ]
     },
     {
       "name": "temp",
@@ -135,7 +282,8 @@
       "mean": 20.393246062001005,
       "std": 7.913391895208289,
       "median": 20.5,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "feel_temp",
@@ -149,7 +297,8 @@
       "mean": 23.809148744875205,
       "std": 8.615102766909581,
       "median": 24.24,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "humidity",
@@ -163,7 +312,8 @@
       "mean": 0.6270114363806373,
       "std": 0.19279426099334798,
       "median": 0.63,
-      "integer": false
+      "integer": false,
+      "categories": null
     },
     {
       "name": "windspeed",
@@ -177,7 +327,8 @@
       "mean": 12.718081874415592,
       "std": 8.193307462199058,
       "median": 11.0014,
-      "integer": false
+      "integer": false,
+      "categories": null
     }
   ],
   "target_distribution": {
@@ -251,7 +402,7 @@
         "cv_mean": 49.566224729255964,
         "cv_std": 1.721440603566715,
         "train_mean": 40.358685445048174,
-        "fit_time_s": 0.32374080022176105,
+        "fit_time_s": 0.3309980233510335,
         "params": {
           "max_depth": 18,
           "max_features": 0.8,
@@ -264,7 +415,7 @@
         "cv_mean": 51.9818543231416,
         "cv_std": 2.360465413997838,
         "train_mean": 44.45161766214688,
-        "fit_time_s": 0.3661502997080485,
+        "fit_time_s": 0.37162065505981445,
         "params": {
           "max_depth": 12,
           "max_features": 1.0,
@@ -277,7 +428,7 @@
         "cv_mean": 52.37368019908272,
         "cv_std": 2.479230657918564,
         "train_mean": 44.99344981599699,
-        "fit_time_s": 0.4162925084431966,
+        "fit_time_s": 0.4161701997121175,
         "params": {
           "max_depth": 16,
           "max_features": 1.0,
@@ -290,7 +441,7 @@
         "cv_mean": 52.71242684072215,
         "cv_std": 1.9065912321347136,
         "train_mean": 45.438042066258504,
-        "fit_time_s": 0.3105010986328125,
+        "fit_time_s": 0.3051660855611165,
         "params": {
           "max_depth": 16,
           "max_features": 0.8,
@@ -303,7 +454,7 @@
         "cv_mean": 52.83679604151656,
         "cv_std": 2.6965946526933773,
         "train_mean": 45.56598825206809,
-        "fit_time_s": 0.2150892416636149,
+        "fit_time_s": 0.21635834376017252,
         "params": {
           "max_depth": 13,
           "max_features": 1.0,
@@ -316,7 +467,7 @@
         "cv_mean": 52.87569357027684,
         "cv_std": 1.2772084657099942,
         "train_mean": 42.42796602023562,
-        "fit_time_s": 0.22253759702046713,
+        "fit_time_s": 0.21727188428243002,
         "params": {
           "max_depth": 14,
           "max_features": 0.6,
@@ -329,7 +480,7 @@
         "cv_mean": 53.3475581955675,
         "cv_std": 1.5350362202430154,
         "train_mean": 43.88318758269043,
-        "fit_time_s": 0.22340567906697592,
+        "fit_time_s": 0.22954789797465006,
         "params": {
           "max_depth": 15,
           "max_features": 0.6,
@@ -339,10 +490,10 @@
       },
       {
         "rank": 8,
-        "cv_mean": 54.1125998616154,
+        "cv_mean": 54.112599861615394,
         "cv_std": 2.586117164297834,
         "train_mean": 47.87002997480397,
-        "fit_time_s": 0.36973198254903156,
+        "fit_time_s": 0.373395840326945,
         "params": {
           "max_depth": 11,
           "max_features": 1.0,
@@ -536,6 +687,6 @@
   "env": {
     "sklearn": "1.7.2"
   },
-  "trained_at": "2026-12-11T11:56:39+00:00",
-  "version": "20261211115639"
+  "trained_at": "2026-12-11T12:28:31+00:00",
+  "version": "20261211122831"
 }

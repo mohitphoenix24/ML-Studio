@@ -177,6 +177,16 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.12); }
 input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--surface-3); }
 input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--g, var(--accent)); }
 input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--g, var(--accent)); border: 3px solid var(--surface-1); box-shadow: 0 1px 4px rgba(25, 21, 51, .35); }
+/* categorical input: a row of pills (few options) or a dropdown (many) */
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.seg-opt { position: relative; cursor: pointer; flex: 1 1 auto; }
+.seg-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-opt span { display: block; text-align: center; padding: 7px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); transition: background .12s, color .12s, border-color .12s; }
+.seg-opt:hover span { border-color: var(--g, var(--accent)); color: var(--text-primary); }
+.seg-opt input:checked + span { background: var(--g, var(--accent)); border-color: var(--g, var(--accent)); color: #fff; box-shadow: 0 4px 12px -4px var(--g, var(--accent)); }
+.seg-opt input:focus-visible + span { outline: 2px solid var(--g, var(--accent)); outline-offset: 2px; }
+.field-select { width: auto; min-width: 150px; max-width: 60%; padding: 8px 32px 8px 12px; font-size: 14px; font-weight: 600; }
 .range-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 .out-note { color: var(--warn-text); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
 

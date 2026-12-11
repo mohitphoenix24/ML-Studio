@@ -53,7 +53,9 @@ curl -s -X POST localhost:8000/api/models/diabetes_linear_regression/predict -H 
   -d '{"features":{"age":50,"sex":1,"bmi":26,"bp":95,"s1":190,"s2":115,"s3":50,"s4":4,"s5":4.6,"s6":91},"explain":true}'
 ```
 
-Inputs outside the training range come back with `warnings`. Interactive docs are at `/docs`.
+Numeric inputs outside the training range come back with `warnings`. Interactive docs are at `/docs`.
+
+**Categorical inputs** (season, weather, weekday, …): each model's `metadata.json` lists the choices of every categorical feature as `{value, label}`. The model itself only sees the numeric code; the API converts for you, so a request can use the label (`"season": "Fall"`, case-insensitive) or the code (`"season": 4`). Anything else is rejected with a 422 that lists the valid choices. The UI builds its pills / dropdowns from the same metadata, so a new categorical model needs no frontend change. Add the choices where the dataset is loaded (`notebooks/mlstudio_common.py`, `cats(...)`).
 
 ## Deploying
 

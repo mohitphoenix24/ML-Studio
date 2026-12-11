@@ -4,12 +4,13 @@ from pydantic import BaseModel, Field
 
 
 class PredictRequest(BaseModel):
-    features: dict[str, float] = Field(..., description="feature name -> value")
+    features: dict[str, float | str] = Field(
+        ..., description="feature name -> value. Numbers for numeric inputs; for categorical inputs the label (e.g. \"Fall\") or its numeric code.")
     explain: bool = Field(False, description="include per-feature SHAP contributions")
 
 
 class BatchPredictRequest(BaseModel):
-    rows: list[dict[str, float]] = Field(..., min_length=1)
+    rows: list[dict[str, float | str]] = Field(..., min_length=1)
 
 
 class PredictResponse(BaseModel):

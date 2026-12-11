@@ -21,18 +21,25 @@ from sklearn.model_selection import train_test_split
 SEED, TEST_SIZE = 42, 0.2
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
+def cats(*labels, start=0) -> list[dict]:
+    """Categorical input: label shown in the UI + the numeric code the model was trained on. cats("No", "Yes") -> 0/1."""
+    return [{"value": start + i, "label": lab} for i, lab in enumerate(labels)]
+
+
 def load_diabetes_progression() -> dict:
     """442 diabetes patients, 10 baseline measurements (real units), target = disease progression one year later."""
     b = load_diabetes(as_frame=True, scaled=False)
     info = {
-        "age": ("Age", "years"), "sex": ("Sex (coded 1 or 2)", None), "bmi": ("Body mass index", "kg/m²"),
+        "age": ("Age", "years"), "sex": ("Sex (the dataset only codes it as 1 or 2)", None), "bmi": ("Body mass index", "kg/m²"),
         "bp": ("Average blood pressure", "mmHg"), "s1": ("Total serum cholesterol", "mg/dL"), "s2": ("LDL cholesterol (low-density)", "mg/dL"),
         "s3": ("HDL cholesterol (high-density)", "mg/dL"), "s4": ("Total cholesterol / HDL ratio", None),
         "s5": ("Log of serum triglycerides", None), "s6": ("Blood sugar level", "mg/dL"),
     }
+    feature_info = {c: {"description": info[c][0], "unit": info[c][1], "group": None} for c in b.data.columns}
+    feature_info["sex"]["categories"] = cats("Code 1", "Code 2", start=1)
     return dict(
         dataset="diabetes", title="Diabetes Progression", task="regression", X=b.data.astype("float64"), y=b.target.astype("float64"),
-        feature_info={c: {"description": info[c][0], "unit": info[c][1], "group": None} for c in b.data.columns},
+        feature_info=feature_info,
         target=dict(name="Disease progression", unit="points", class_names=None, positive_class=None),
         description="442 diabetes patients with 10 baseline measurements. Predict a score for how far the disease has progressed one year later (higher is worse).")
 
@@ -41,20 +48,32 @@ def load_bike_sharing() -> dict:
     """17,379 hourly records from a bike-share system (2011-2012); target = bikes rented in that hour."""
     b = fetch_openml(name="Bike_Sharing_Demand", version=2, as_frame=True, parser="auto")
     X = b.data.copy()
-    X["season"] = X["season"].map({"spring": 1, "summer": 2, "fall": 3, "winter": 4})
+    X["season"] = X["season"].map({"spring": 1, "summer": 2, "fall": 3, "winter": 4})   # OpenML text -> original dataset codes 1-4
     X["weather"] = X["weather"].map({"clear": 1, "misty": 2, "rain": 3, "heavy_rain": 4})
     for c in ("holiday", "workingday"):
         X[c] = (X[c].astype(str) == "True").astype(int)
     X = X.astype("float64")
     info = {
-        "season": ("Season (1 spring, 2 summer, 3 fall, 4 winter)", None), "year": ("Year (0 = 2011, 1 = 2012)", None), "month": ("Month of the year", None),
-        "hour": ("Hour of the day (0-23)", "h"), "holiday": ("Public holiday (1 = yes)", None), "weekday": ("Day of week (0 = Sunday)", None),
-        "workingday": ("Working day (1 = yes)", None), "weather": ("Weather (1 clear, 2 misty, 3 rain, 4 heavy rain)", None),
+        "season": ("Season of the year", None), "year": ("Year of the record (the system grew between the two years)", None), "month": ("Month of the year", None),
+        "hour": ("Hour of the day (0-23)", "h"), "holiday": ("Public holiday", None), "weekday": ("Day of the week", None),
+        "workingday": ("Working day (not a weekend or holiday)", None), "weather": ("Weather conditions", None),
         "temp": ("Air temperature", "°C"), "feel_temp": ("Feels-like temperature", "°C"), "humidity": ("Relative humidity (0-1)", None), "windspeed": ("Wind speed", "km/h"),
     }
+    feature_info = {c: {"description": info[c][0], "unit": info[c][1], "group": None} for c in X.columns}
+    # Text categories were turned into numeric codes above (the model only sees numbers). Keep the code <-> label mapping here so the
+    # API and the UI can show and accept the labels instead of asking people to remember the codes.
+    # Labels follow the calendar, checked against the data (code 1 = Dec-Mar, 2 = Mar-Jun, 3 = Jun-Sep, 4 = Sep-Dec). OpenML's own text
+    # labels for this column ("spring" = 1 ...) are shifted by one season, so they are NOT used for display.
+    feature_info["season"]["categories"] = cats("Winter", "Spring", "Summer", "Fall", start=1)
+    feature_info["year"]["categories"] = cats("2011", "2012")
+    feature_info["month"]["categories"] = cats("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", start=1)
+    feature_info["holiday"]["categories"] = cats("No", "Yes")
+    feature_info["weekday"]["categories"] = cats("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    feature_info["workingday"]["categories"] = cats("No", "Yes")
+    feature_info["weather"]["categories"] = cats("Clear", "Misty", "Light rain", "Heavy rain", start=1)
     return dict(
         dataset="bike_sharing", title="Bike Sharing Demand", task="regression", X=X, y=b.target.astype("float64"),
-        feature_info={c: {"description": info[c][0], "unit": info[c][1], "group": None} for c in X.columns},
+        feature_info=feature_info,
         target=dict(name="Bikes rented", unit="bikes/hour", class_names=None, positive_class=None),
         description="Hourly records from a city bike-share system in 2011-2012. Predict how many bikes will be rented in an hour.")
 
@@ -89,7 +108,11 @@ def save_regressor(name: str, model, *, d: dict, splits, algorithm: str, best_pa
     stats = [dict(name=c, description=d["feature_info"][c]["description"], unit=d["feature_info"][c]["unit"], group=d["feature_info"][c]["group"],
                   min=float(X_tr[c].min()), max=float(X_tr[c].max()), p01=float(X_tr[c].quantile(.01)), p99=float(X_tr[c].quantile(.99)),
                   mean=float(X_tr[c].mean()), std=float(X_tr[c].std(ddof=0)) or 1.0, median=float(X_tr[c].median()),
-                  integer=bool(np.all(d["X"][c] == np.round(d["X"][c])))) for c in X_tr.columns]
+                  integer=bool(np.all(d["X"][c] == np.round(d["X"][c]))), categories=d["feature_info"][c].get("categories")) for c in X_tr.columns]
+    for st in stats:   # every value in the data must have a label, or the UI could never produce it
+        if st["categories"]:
+            missing = set(d["X"][st["name"]].unique()) - {c["value"] for c in st["categories"]}
+            assert not missing, f"{st['name']}: values {sorted(missing)} have no category label"
     counts, edges = np.histogram(y_tr, bins=20)
     idx = np.random.RandomState(SEED).choice(len(X_te), size=6, replace=False)
     now = datetime.now(timezone.utc)
