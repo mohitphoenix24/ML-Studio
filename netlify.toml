@@ -1,0 +1,10 @@
+# Netlify builds the UI from this repo on every push to main. /api/* is proxied to the ALB by frontend/public/_redirects.
+[build]
+  base    = "frontend"
+  command = "npm run build"
+  publish = "dist"            # relative to base -> frontend/dist
+  # Skip the build when nothing under frontend/ (or this file) changed. Exit 0 = skip; a failing diff (first build) builds.
+  ignore  = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF . ../netlify.toml"
+
+[build.environment]
+  NODE_VERSION = "20"

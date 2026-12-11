@@ -1,5 +1,7 @@
 name: Deploy backend
 # Runs after CI succeeds on main (or manually). Reuses scripts/deploy.sh so CI and a laptop deploy identically.
+# A push that touches nothing the container is built from (frontend, docs, terraform...) is skipped, so it costs no downtime
+# and asks for no approval. Manual runs ("Run workflow") always deploy.
 on:
   workflow_run:
     workflows: [CI]
@@ -7,19 +9,60 @@ on:
     types: [completed]
   workflow_dispatch:
 
-permissions:
-  id-token: write   # OIDC token for AWS
-  contents: read
-
 concurrency:
   group: deploy-backend   # never two deploys at once; a queued one waits
   cancel-in-progress: false
 
+env:
+  # Everything that ends up inside the Docker image (see Dockerfile / .dockerignore) plus the deploy script itself.
+  BACKEND_PATHS: backend models Dockerfile .dockerignore scripts/deploy.sh
+
 jobs:
-  deploy:
+  decide:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      deploy: ${{ steps.d.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          deploy=true; why="manual run"
+          if [ "$EVENT" != workflow_dispatch ]; then
+            # Compare with the commit of the last successful run of this workflow.
+            BASE="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$REPO/actions/workflows/deploy-backend.yml/runs?status=success&branch=main&per_page=1" \
+              | python3 -c 'import json,sys; r=json.load(sys.stdin)["workflow_runs"]; print(r[0]["head_sha"] if r else "")')"
+            if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              why="no earlier successful run to compare with"
+            elif git diff --quiet "$BASE" "$SHA" -- $BACKEND_PATHS; then
+              deploy=false; why="no backend changes since ${BASE::7}"
+            else
+              why="backend files changed since ${BASE::7}"
+            fi
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "Backend deploy: $deploy ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: decide
+    if: needs.decide.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
     environment: production
+    permissions:
+      id-token: write   # OIDC token for AWS
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
