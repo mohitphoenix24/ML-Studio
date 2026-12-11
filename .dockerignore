@@ -1,0 +1,13 @@
+.venv/
+node_modules/
+frontend/
+notebooks/
+scripts/
+**/__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+backend/tests/
+.env
+*.md
+Makefile
+models/**/model.pkl

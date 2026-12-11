@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored) and edit.
+aws_region   = "ap-south-1"
+image_tag    = "20260101-000000" # a tag that already exists in ECR; scripts/deploy.sh prints one
+cors_origins = ["http://localhost:5173", "https://YOUR-SITE.netlify.app"]
+
+# task_cpu    = 512    # 256 | 512 | 1024
+# task_memory = 1024   # MiB; must be a valid Fargate pair for the CPU

@@ -1,0 +1,24 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+
+# Terraform: never commit state (contains resource IDs/secrets), local plans or real variable values
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
+tfplan
+*.tfvars
+!terraform.tfvars.example
+
+# Credentials / local secrets
+.env
+.env.*
+!.env.example
+.aws/
+*.pem

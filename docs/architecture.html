@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XGB API on AWS</title>
+<meta name="claude:search" content="Architecture diagram of a deployed machine-learning API on AWS in the Mumbai region. It shows a Netlify frontend proxying to an Application Load Balancer, ECS Fargate tasks across two Availability Zones, and the supporting ECR, CloudWatch, IAM and autoscaling pieces, with a table of the Terraform resources. Also called an infrastructure map or cloud architecture diagram.">
+<style>
+  /* Plan: technical reference page. Layout: one wide diagram, then a compact resource table. */
+  :root {
+    --bg: #f6f7f4; --fg: #1d2421; --muted: #5d6762; --line: #b9c1bb; --panel: #ffffff;
+    --net: #1f7a5c;      /* traffic / load balancer */
+    --compute: #2f5fb3;  /* Fargate tasks */
+    --control: #a8641a;  /* ECS control plane, autoscaling */
+    --store: #6b5aa6;    /* ECR, logs, IAM */
+    --font-body: "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121715; --fg: #e4e9e5; --muted: #98a39c; --line: #3a4540; --panel: #1a211e;
+      --net: #4fc79b; --compute: #7aa2ee; --control: #e0a05a; --store: #a899de;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121715; --fg: #e4e9e5; --muted: #98a39c; --line: #3a4540; --panel: #1a211e;
+    --net: #4fc79b; --compute: #7aa2ee; --control: #e0a05a; --store: #a899de;
+  }
+  :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body); }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 26px; margin: 0 0 4px; text-wrap: balance; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; }
+  svg { display: block; min-width: 860px; width: 100%; height: auto; color: var(--fg); }
+  figcaption { color: var(--muted); font-size: 13px; padding: 10px 4px 2px; max-width: 78ch; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: 0; }
+  td.mono, .mono { font-family: var(--font-mono); font-size: 12.5px; }
+  .tag { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 8px; }
+
+  /* diagram marks */
+  .box   { fill: var(--panel); stroke: currentColor; stroke-width: 1.4; }
+  .vpc   { fill: none; stroke: var(--net); stroke-width: 1.6; }
+  .az    { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .subnet{ fill: var(--net); fill-opacity: .07; stroke: var(--net); stroke-width: 1.2; }
+  .alb   { fill: var(--net); fill-opacity: .12; stroke: var(--net); stroke-width: 1.6; }
+  .task  { fill: var(--compute); fill-opacity: .14; stroke: var(--compute); stroke-width: 1.6; }
+  .ctl   { fill: var(--control); fill-opacity: .13; stroke: var(--control); stroke-width: 1.5; }
+  .sto   { fill: var(--store); fill-opacity: .13; stroke: var(--store); stroke-width: 1.5; }
+  .flow  { stroke: var(--net); stroke-width: 1.8; fill: none; }
+  .ctlflow { stroke: var(--control); stroke-width: 1.6; fill: none; }
+  .stoflow { stroke: var(--store); stroke-width: 1.6; fill: none; }
+  .dash  { stroke-dasharray: 5 4; }
+  text { fill: currentColor; font-family: var(--font-body); font-size: 13px; }
+  .t-b { font-weight: 600; }
+  .t-s { font-size: 11.5px; }
+  .t-m { font-family: var(--font-mono); font-size: 11.5px; }
+  .t-mut { fill: var(--muted); }
+  .lbl { font-size: 11.5px; fill: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>XGB API on AWS</h1>
+  <p class="sub">ap-south-1 (Mumbai), account 242126391255 · deployed with Terraform on 2026-12-11 · 29 Terraform resources</p>
+
+  <figure>
+    <svg viewBox="0 0 1110 680" role="img" aria-label="A browser reaches the Netlify site over HTTPS; Netlify proxies /api over HTTP port 80 through the internet gateway to an Application Load Balancer, which forwards to Fargate tasks in public subnets in two Availability Zones. ECS and Application Auto Scaling control the task count between one and three; tasks pull images from ECR and write logs to CloudWatch.">
+      <defs>
+        <marker id="a-net" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--net)"/></marker>
+        <marker id="a-ctl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--control)"/></marker>
+        <marker id="a-sto" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--store)"/></marker>
+        <marker id="a-fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+      </defs>
+
+      <!-- outside AWS -->
+      <rect class="box" x="20" y="40" width="150" height="60" rx="6"/>
+      <text class="t-b" x="95" y="66" text-anchor="middle">Browser</text>
+      <text class="t-s t-mut" x="95" y="84" text-anchor="middle">visitor</text>
+
+      <rect class="box" x="20" y="150" width="150" height="80" rx="6"/>
+      <text class="t-b" x="95" y="175" text-anchor="middle">Netlify</text>
+      <text class="t-m" x="95" y="193" text-anchor="middle">modelpredictor</text>
+      <text class="t-s t-mut" x="95" y="211" text-anchor="middle">React + /api/* proxy</text>
+
+      <line x1="95" y1="100" x2="95" y2="148" stroke="currentColor" stroke-width="1.6" marker-end="url(#a-fg)"/>
+      <text class="lbl" x="104" y="128">HTTPS</text>
+
+      <!-- VPC -->
+      <rect class="vpc" x="250" y="40" width="550" height="585" rx="8"/>
+      <text class="t-b" x="262" y="62" style="fill:var(--net)">VPC 10.0.0.0/16</text>
+      <text class="t-m t-mut" x="400" y="62">vpc-093f3887fb04100c3</text>
+
+      <!-- IGW -->
+      <rect class="box" x="213" y="170" width="74" height="40" rx="6"/>
+      <text class="t-b t-s" x="250" y="188" text-anchor="middle">Internet</text>
+      <text class="t-b t-s" x="250" y="203" text-anchor="middle">gateway</text>
+      <line x1="170" y1="190" x2="211" y2="190" class="flow" marker-end="url(#a-net)"/>
+      <text class="lbl" x="174" y="226">HTTP :80</text>
+      <line x1="287" y1="190" x2="308" y2="190" class="flow" marker-end="url(#a-net)"/>
+
+      <!-- ALB -->
+      <rect class="alb" x="310" y="150" width="470" height="80" rx="6"/>
+      <text class="t-b" x="325" y="172">Application Load Balancer · xgb-api-alb</text>
+      <text class="t-s" x="325" y="191">listener HTTP :80 → target group xgb-api-tg (type ip, :8000)</text>
+      <text class="t-s t-mut" x="325" y="209">health check GET /api/health every 30 s · port 80 open to the internet</text>
+
+      <!-- AZ a -->
+      <rect class="az" x="270" y="262" width="250" height="345" rx="6"/>
+      <text class="t-s t-mut" x="282" y="280">ap-south-1a</text>
+      <rect class="subnet" x="280" y="290" width="230" height="305" rx="5"/>
+      <text class="t-s t-b" x="292" y="310" style="fill:var(--net)">public subnet 10.0.0.0/24</text>
+
+      <rect class="task" x="295" y="325" width="200" height="66" rx="5"/>
+      <text class="t-b" x="395" y="347" text-anchor="middle">Fargate task</text>
+      <text class="t-s" x="395" y="364" text-anchor="middle">0.5 vCPU · 1 GB</text>
+      <text class="t-m" x="395" y="381" text-anchor="middle">FastAPI + XGBoost :8000</text>
+
+      <text class="t-s t-mut" x="292" y="525">ECS SG sg-055e5eb3…</text>
+      <text class="t-s t-mut" x="292" y="541">:8000 only from the ALB SG</text>
+      <text class="t-s t-mut" x="292" y="557">public IP, no NAT gateway</text>
+
+      <!-- AZ b -->
+      <rect class="az" x="530" y="262" width="250" height="345" rx="6"/>
+      <text class="t-s t-mut" x="542" y="280">ap-south-1b</text>
+      <rect class="subnet" x="540" y="290" width="230" height="305" rx="5"/>
+      <text class="t-s t-b" x="552" y="310" style="fill:var(--net)">public subnet 10.0.1.0/24</text>
+
+      <rect class="task" x="555" y="325" width="200" height="66" rx="5"/>
+      <text class="t-b" x="655" y="347" text-anchor="middle">Fargate task</text>
+      <text class="t-s" x="655" y="364" text-anchor="middle">0.5 vCPU · 1 GB</text>
+      <text class="t-m" x="655" y="381" text-anchor="middle">FastAPI + XGBoost :8000</text>
+
+      <rect class="task" x="555" y="405" width="200" height="66" rx="5"/>
+      <text class="t-b" x="655" y="427" text-anchor="middle">Fargate task</text>
+      <text class="t-s" x="655" y="444" text-anchor="middle">0.5 vCPU · 1 GB</text>
+      <text class="t-m" x="655" y="461" text-anchor="middle">FastAPI + XGBoost :8000</text>
+
+      <text class="t-s t-mut" x="552" y="505">tasks 2 and 3 exist only</text>
+      <text class="t-s t-mut" x="552" y="521">under load (min 1, max 3)</text>
+
+      <!-- ALB -> subnets -->
+      <line x1="395" y1="230" x2="395" y2="289" class="flow" marker-end="url(#a-net)"/>
+      <line x1="655" y1="230" x2="655" y2="289" class="flow" marker-end="url(#a-net)"/>
+      <text class="lbl" x="403" y="256">HTTP :8000 to task IPs</text>
+      <text class="lbl" x="663" y="256">HTTP :8000 to task IPs</text>
+
+      <!-- right column -->
+      <rect class="ctl" x="850" y="190" width="240" height="90" rx="6"/>
+      <text class="t-b" x="865" y="212">Application Auto Scaling</text>
+      <text class="t-s" x="865" y="231">min 1 · max 3 tasks</text>
+      <text class="t-s" x="865" y="247">target tracking: average CPU 60%</text>
+      <text class="t-s t-mut" x="865" y="263">scale out: 3 min high · in: 15 min low</text>
+
+      <rect class="ctl" x="850" y="330" width="240" height="70" rx="6"/>
+      <text class="t-b" x="865" y="352">ECS cluster + service</text>
+      <text class="t-m" x="865" y="370">xgb-api-cluster</text>
+      <text class="t-s t-mut" x="865" y="387">stop-before-start deploys (0% / 100%)</text>
+
+      <rect class="sto" x="850" y="425" width="240" height="60" rx="6"/>
+      <text class="t-b" x="865" y="447">ECR repository</text>
+      <text class="t-s t-mut" x="865" y="465">xgb-api · immutable tags · keep last 5</text>
+
+      <rect class="sto" x="850" y="505" width="240" height="60" rx="6"/>
+      <text class="t-b" x="865" y="527">CloudWatch Logs</text>
+      <text class="t-s t-mut" x="865" y="545">/ecs/xgb-api · 14-day retention</text>
+
+      <rect class="sto" x="850" y="585" width="240" height="60" rx="6"/>
+      <text class="t-b" x="865" y="607">IAM task execution role</text>
+      <text class="t-s t-mut" x="865" y="625">xgb-api-task-execution</text>
+
+      <!-- right column arrows -->
+      <line x1="970" y1="280" x2="970" y2="328" class="ctlflow" marker-end="url(#a-ctl)"/>
+      <text class="lbl" x="978" y="309">sets desired count</text>
+
+      <line x1="848" y1="365" x2="772" y2="365" class="ctlflow" marker-end="url(#a-ctl)"/>
+      <text class="lbl" x="810" y="357" text-anchor="middle">launches</text>
+
+      <line x1="772" y1="455" x2="848" y2="455" class="stoflow" marker-end="url(#a-sto)"/>
+      <text class="lbl" x="810" y="447" text-anchor="middle">pull image</text>
+
+      <line x1="772" y1="535" x2="848" y2="535" class="stoflow" marker-end="url(#a-sto)"/>
+      <text class="lbl" x="810" y="527" text-anchor="middle">awslogs</text>
+
+      <line x1="970" y1="585" x2="970" y2="567" class="stoflow dash" marker-end="url(#a-sto)"/>
+      <text class="lbl" x="978" y="580">permits</text>
+    </svg>
+    <figcaption>Requests enter through Netlify and the internet gateway, and the load balancer spreads them over every healthy task IP. Autoscaling raises the service's desired count and ECS starts the tasks; tasks pull their image from ECR and write logs to CloudWatch. The Netlify to ALB hop is plain HTTP because there is no domain or certificate.</figcaption>
+  </figure>
+
+  <h2>Deployed resources</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Resource</th><th>Settings</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag" style="background:var(--net)"></span>Network</td><td class="mono">aws_vpc, 2 subnets, internet gateway, route table</td><td>10.0.0.0/16; subnets 10.0.0.0/24 (1a) and 10.0.1.0/24 (1b); no NAT gateway, no VPC endpoints</td></tr>
+        <tr><td><span class="tag" style="background:var(--net)"></span>Security</td><td class="mono">aws_security_group.alb / .ecs + 4 rules</td><td>ALB: port 80 in from anywhere. Tasks: port 8000 in only from the ALB group; port 443 out</td></tr>
+        <tr><td><span class="tag" style="background:var(--net)"></span>Load balancer</td><td class="mono">aws_lb, listener, target group</td><td>Internet-facing, HTTP :80; target type ip; health GET /api/health, 30 s interval, 10 s timeout, 5 failures to unhealthy</td></tr>
+        <tr><td><span class="tag" style="background:var(--compute)"></span>Compute</td><td class="mono">aws_ecs_task_definition (rev 2)</td><td>Fargate x86, 512 CPU units, 1024 MiB, XGB_CORS_ORIGINS set, container health check on /api/health</td></tr>
+        <tr><td><span class="tag" style="background:var(--control)"></span>Orchestration</td><td class="mono">aws_ecs_cluster, aws_ecs_service</td><td>Start at 1 task; min healthy 0%, max 100%; circuit breaker with rollback; 90 s health grace period</td></tr>
+        <tr><td><span class="tag" style="background:var(--control)"></span>Autoscaling</td><td class="mono">aws_appautoscaling_target + policy</td><td>1 to 3 tasks; target tracking on average CPU 60%; scale-out cooldown 60 s, scale-in 300 s</td></tr>
+        <tr><td><span class="tag" style="background:var(--store)"></span>Image registry</td><td class="mono">aws_ecr_repository + lifecycle policy</td><td>Immutable tags, scan on push, keep last 5 images</td></tr>
+        <tr><td><span class="tag" style="background:var(--store)"></span>Logging</td><td class="mono">aws_cloudwatch_log_group</td><td>/ecs/xgb-api, 14-day retention</td></tr>
+        <tr><td><span class="tag" style="background:var(--store)"></span>Identity</td><td class="mono">aws_iam_role + policy attachment</td><td>xgb-api-task-execution with AmazonECSTaskExecutionRolePolicy; no task role</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

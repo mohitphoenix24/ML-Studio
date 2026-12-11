@@ -1,0 +1,34 @@
+name: Deploy backend
+# Runs after CI succeeds on main (or manually). Reuses scripts/deploy.sh so CI and a laptop deploy identically.
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC token for AWS
+  contents: read
+
+concurrency:
+  group: deploy-backend   # never two deploys at once; a queued one waits
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Build, push, roll ECS service, wait for stable
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: IMAGE_TAG="$(date -u +%Y%m%d-%H%M%S)-${SHA::7}" ./scripts/deploy.sh
