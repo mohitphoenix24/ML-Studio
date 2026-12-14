@@ -59,7 +59,7 @@ resource "aws_lambda_function" "api" {
   depends_on = [aws_iam_role_policy_attachment.lambda_logs]
 }
 
-# Public HTTPS endpoint, no AWS auth (the app is a public demo API, same exposure as the old load balancer).
+# Public HTTPS endpoint, no AWS auth (the app is a public demo API).
 # Buffered mode: normal request/response, which is what FastAPI + JSON need.
 resource "aws_lambda_function_url" "api" {
   function_name      = aws_lambda_function.api.function_name

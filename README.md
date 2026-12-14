@@ -1,6 +1,6 @@
 # MLStudio
 
-End-to-end ML app: **train in a notebook → serve with FastAPI → use from a React UI**, deployed on AWS (a Lambda container image behind a Function URL) with the UI on Netlify and a GitHub Actions CI/CD pipeline.
+End-to-end ML app: **train in a notebook → serve with FastAPI → use from a React UI**. The backend runs as an AWS Lambda container image; Netlify serves the UI and proxies `/api` requests to the Lambda Function URL.
 
 Pick a model in the UI, change its inputs, and see the prediction, the timing, and which inputs drove the result.
 
@@ -23,7 +23,7 @@ Pick a model in the UI, change its inputs, and see the prediction, the timing, a
 │   └── {model.joblib, metadata.json}     # scikit-learn models
 ├── backend/app/                          # FastAPI: api/routes.py, services/model_service.py, core/config.py, schemas.py
 ├── frontend/src/                         # React + Vite + Recharts (App.jsx, pages/PredictPage.jsx)
-├── terraform/                            # AWS: Lambda + Function URL, ECR, IAM, GitHub OIDC role
+├── terraform/                            # AWS: Lambda, Function URL, ECR, logs and GitHub OIDC role
 ├── .github/workflows/                    # ci.yml (tests/builds) and deploy-backend.yml (Lambda rollout)
 ├── scripts/                              # dev.sh (local), deploy.sh (build, push, update Lambda)
 └── netlify.toml                          # frontend build settings
@@ -59,13 +59,11 @@ Numeric inputs outside the training range come back with `warnings`. Interactive
 
 ## Deploying
 
-* **Backend:** a push to `main` runs CI; if backend files changed (`backend/`, `models/`, `Dockerfile`, `scripts/deploy.sh`), the deploy workflow waits for approval, builds the image, pushes it to ECR, updates the Lambda function and health-checks it (rolling back automatically if it is unhealthy). Run `./scripts/deploy.sh` to do the same by hand.
-* **Frontend:** Netlify builds `frontend/` on every push that changes it (settings in `netlify.toml`) and proxies `/api/*` to the load balancer via `frontend/public/_redirects`.
-* **Infrastructure:** `terraform/` (applied by hand, not by CI). One uvicorn worker per container; scale by adding containers (autoscaling is 1–3 tasks at 60 % CPU).
+* **Backend:** a push to `main` runs CI. When backend files change, the deploy workflow waits for approval, builds an image, pushes it to ECR, updates Lambda, health-checks it, and rolls back on failure. Run `./scripts/deploy.sh` to do the same by hand.
+* **Frontend:** Netlify builds `frontend/` on every frontend change. Its `_redirects` rule proxies `/api/*` to the permanent Lambda Function URL, so neither the browser nor the frontend needs a backend IP address.
+* **Infrastructure:** `terraform/` is applied by hand, not by CI. Lambda scales per request; the API has no VPC, load balancer, or always-on server.
 * `models/*.joblib` must be loaded by the scikit-learn version that saved them, so `backend/requirements.txt` pins it.
 
 | Env var (backend) | Example |
 |---|---|
-| `XGB_CORS_ORIGINS` | `["https://your-app.netlify.app"]` (JSON list; not needed behind the Netlify proxy) |
-
-Older step-by-step guides ([DEPLOY.md](DEPLOY.md), [DEPLOY_CONSOLE.md](DEPLOY_CONSOLE.md)) describe an earlier App Runner / console setup.
+| `XGB_CORS_ORIGINS` | `["https://your-app.netlify.app"]` (JSON list; not needed when requests use the Netlify proxy) |

@@ -40,9 +40,7 @@ def _run(m: LoadedModel, rows: list[dict], explain: bool):
 
 @router.get("/health")
 async def health(request: Request):
-    # async + O(1): runs on the event loop, not the threadpool that sync predict calls share. Under load
-    # (e.g. the UI's 10k-request test) a sync health check queued behind predictions, exceeded the ECS
-    # health-check timeout, and ECS killed a container that was only busy, not broken.
+    # Keep readiness checks async and O(1), independent of prediction work.
     reg = request.app.state.registry
     return {"status": "ok" if reg.models else "no_models", "models": list(reg.models), "uptime_s": time.time() - STARTED_AT}
 

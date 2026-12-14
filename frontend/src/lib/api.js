@@ -1,5 +1,5 @@
-// In dev, Vite proxies /api to FastAPI (BASE is empty). In production set VITE_API_URL to the backend's public https URL.
-const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+// Both Vite (development) and Netlify (production) proxy /api to FastAPI/Lambda.
+const BASE = ''
 
 // Thin fetch wrapper. Returns { data, rtt } where rtt is the browser-measured round-trip in ms.
 async function request(path, options = {}) {
