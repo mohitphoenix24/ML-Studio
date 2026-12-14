@@ -35,7 +35,7 @@ resource "aws_iam_role" "github_deploy" {
   max_session_duration = 3600
 }
 
-# Least privilege: push images to this one ECR repo and roll this one ECS service. Nothing else.
+# Least privilege: push images to this one ECR repo and update this one Lambda function. Nothing else.
 data "aws_iam_policy_document" "github_deploy" {
   statement {
     sid       = "EcrLogin"
@@ -52,24 +52,12 @@ data "aws_iam_policy_document" "github_deploy" {
     resources = [aws_ecr_repository.api.arn]
   }
   statement {
-    sid       = "EcsRegisterTaskDefinition" # these actions do not support resource-level permissions
-    actions   = ["ecs:RegisterTaskDefinition", "ecs:DescribeTaskDefinition"]
-    resources = ["*"]
-  }
-  statement {
-    sid       = "EcsRollService"
-    actions   = ["ecs:UpdateService", "ecs:DescribeServices"]
-    resources = [aws_ecs_service.api.id]
-  }
-  statement {
-    sid       = "PassTaskExecutionRole"
-    actions   = ["iam:PassRole"]
-    resources = [aws_iam_role.task_execution.arn]
-    condition {
-      test     = "StringEquals"
-      variable = "iam:PassedToService"
-      values   = ["ecs-tasks.amazonaws.com"]
-    }
+    sid = "LambdaRollFunction"
+    actions = [
+      "lambda:UpdateFunctionCode", "lambda:GetFunction", "lambda:GetFunctionConfiguration",
+      "lambda:GetFunctionUrlConfig",
+    ]
+    resources = [aws_lambda_function.api.arn]
   }
 }
 

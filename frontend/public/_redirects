@@ -1,1 +1,1 @@
-/api/*  http://xgb-api-alb-1810212543.ap-south-1.elb.amazonaws.com/api/:splat  200
+/api/*  https://mmbn4dnjw3byfm2w4ghsj4none0bcyvm.lambda-url.ap-south-1.on.aws/api/:splat  200

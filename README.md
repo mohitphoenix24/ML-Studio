@@ -1,6 +1,6 @@
 # MLStudio
 
-End-to-end ML app: **train in a notebook → serve with FastAPI → use from a React UI**, deployed on AWS (ECS Fargate behind an ALB) with the UI on Netlify and a GitHub Actions CI/CD pipeline.
+End-to-end ML app: **train in a notebook → serve with FastAPI → use from a React UI**, deployed on AWS (a Lambda container image behind a Function URL) with the UI on Netlify and a GitHub Actions CI/CD pipeline.
 
 Pick a model in the UI, change its inputs, and see the prediction, the timing, and which inputs drove the result.
 
@@ -23,9 +23,9 @@ Pick a model in the UI, change its inputs, and see the prediction, the timing, a
 │   └── {model.joblib, metadata.json}     # scikit-learn models
 ├── backend/app/                          # FastAPI: api/routes.py, services/model_service.py, core/config.py, schemas.py
 ├── frontend/src/                         # React + Vite + Recharts (App.jsx, pages/PredictPage.jsx)
-├── terraform/                            # AWS: VPC, ALB, ECS Fargate + autoscaling, ECR, IAM, GitHub OIDC role
-├── .github/workflows/                    # ci.yml (tests/builds) and deploy-backend.yml (ECS rollout)
-├── scripts/                              # dev.sh (local), deploy.sh (build, push, roll ECS)
+├── terraform/                            # AWS: Lambda + Function URL, ECR, IAM, GitHub OIDC role
+├── .github/workflows/                    # ci.yml (tests/builds) and deploy-backend.yml (Lambda rollout)
+├── scripts/                              # dev.sh (local), deploy.sh (build, push, update Lambda)
 └── netlify.toml                          # frontend build settings
 ```
 
@@ -59,7 +59,7 @@ Numeric inputs outside the training range come back with `warnings`. Interactive
 
 ## Deploying
 
-* **Backend:** a push to `main` runs CI; if backend files changed (`backend/`, `models/`, `Dockerfile`, `scripts/deploy.sh`), the deploy workflow waits for approval, builds the image, pushes it to ECR and rolls the ECS service. Run `./scripts/deploy.sh` to do the same by hand.
+* **Backend:** a push to `main` runs CI; if backend files changed (`backend/`, `models/`, `Dockerfile`, `scripts/deploy.sh`), the deploy workflow waits for approval, builds the image, pushes it to ECR, updates the Lambda function and health-checks it (rolling back automatically if it is unhealthy). Run `./scripts/deploy.sh` to do the same by hand.
 * **Frontend:** Netlify builds `frontend/` on every push that changes it (settings in `netlify.toml`) and proxies `/api/*` to the load balancer via `frontend/public/_redirects`.
 * **Infrastructure:** `terraform/` (applied by hand, not by CI). One uvicorn worker per container; scale by adding containers (autoscaling is 1–3 tasks at 60 % CPU).
 * `models/*.joblib` must be loaded by the scikit-learn version that saved them, so `backend/requirements.txt` pins it.

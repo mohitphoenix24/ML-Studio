@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # One-command backend deploy:  ./scripts/deploy.sh
-#   build image -> push to ECR with a unique tag -> new task definition revision -> update ECS service -> wait -> verify
-# First-ever deploy (service doesn't exist yet): ./scripts/deploy.sh --image-only   (see terraform/README steps in DEPLOY_ALB.md)
-# Never deletes infrastructure; only pushes an image and registers/rolls a task definition revision.
+#   build image -> push to ECR with a unique tag -> point the Lambda function at it -> wait -> health-check the public URL
+#   (and automatically put the previous image back if the new one does not come up healthy)
+# First-ever deploy (function doesn't exist yet): ./scripts/deploy.sh --image-only   (then terraform apply -var image_tag=<printed tag>)
+# Never deletes infrastructure; only pushes an image and updates the function's code.
 set -euo pipefail
 
 REGION="${AWS_REGION:-ap-south-1}"
 PROJECT="${PROJECT:-xgb-api}"
-CLUSTER="${CLUSTER:-${PROJECT}-cluster}"
-SERVICE="${SERVICE:-${PROJECT}-service}"
+FUNCTION="${FUNCTION:-${PROJECT}}"
 TAG="${IMAGE_TAG:-$(date -u +%Y%m%d-%H%M%S)}"        # unique, sortable, immutable in ECR
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -16,10 +16,11 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ && "$TAG" != "latest" ]] || die "IMAGE_TAG must be a unique, non-'latest' tag"
 command -v docker >/dev/null || die "docker not found"
 command -v aws >/dev/null || die "aws cli not found"
+command -v curl >/dev/null || die "curl not found"
 
 ACCOUNT="$(aws sts get-caller-identity --query Account --output text)" || die "AWS credentials not working"
-REPO_URL="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/${PROJECT}"
-IMAGE="${REPO_URL}:${TAG}"
+REGISTRY="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com"
+IMAGE="${REGISTRY}/${PROJECT}:${TAG}"
 echo "==> account ${ACCOUNT}  region ${REGION}  image ${IMAGE}"
 
 aws ecr describe-repositories --repository-names "$PROJECT" --region "$REGION" >/dev/null 2>&1 \
@@ -28,13 +29,15 @@ if aws ecr describe-images --repository-name "$PROJECT" --image-ids imageTag="$T
   die "tag $TAG already exists in ECR (tags are immutable) - pick another IMAGE_TAG"
 fi
 
-echo "==> 1/6 ECR login"
-aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com" >/dev/null
+echo "==> 1/5 ECR login"
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
 
-echo "==> 2/6 build (linux/amd64, matches the Fargate task definition)"
-docker build --platform linux/amd64 -t "$IMAGE" "$ROOT"
+# --provenance=false / --sbom=false: Lambda rejects the extra attestation manifest buildx can add to an image.
+echo "==> 2/5 build (linux/amd64, matches the function's architecture)"
+docker build --platform linux/amd64 --provenance=false --sbom=false -t "$IMAGE" "$ROOT" \
+  || docker build --platform linux/amd64 -t "$IMAGE" "$ROOT"   # older Docker without those flags
 
-echo "==> 3/6 push"
+echo "==> 3/5 push"
 docker push "$IMAGE"
 
 if [[ "${1:-}" == "--image-only" ]]; then
@@ -42,39 +45,39 @@ if [[ "${1:-}" == "--image-only" ]]; then
   exit 0
 fi
 
-echo "==> 4/6 new task definition revision"
-CURRENT_TD="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --region "$REGION" \
-  --query 'services[0].taskDefinition' --output text)"
-[[ "$CURRENT_TD" == arn:* ]] || die "service $SERVICE not found in cluster $CLUSTER"
-TD_FILE="$(mktemp)"; trap 'rm -f "$TD_FILE"' EXIT   # a real file works on AWS CLI v1 and v2 (v2 rejects file:///dev/stdin)
-aws ecs describe-task-definition --task-definition "$CURRENT_TD" --region "$REGION" --query taskDefinition --output json \
-  | NEW_IMAGE="$IMAGE" python3 -I -c '
-import json, os, sys
-td = json.load(sys.stdin)
-for k in ("taskDefinitionArn","revision","status","requiresAttributes","compatibilities","registeredAt","registeredBy"):
-    td.pop(k, None)
-td["containerDefinitions"][0]["image"] = os.environ["NEW_IMAGE"]
-print(json.dumps(td))' > "$TD_FILE"
-NEW_TD="$(aws ecs register-task-definition --region "$REGION" --cli-input-json "file://${TD_FILE}" --query taskDefinition.taskDefinitionArn --output text)"
-echo "    registered ${NEW_TD}"
+PREVIOUS="$(aws lambda get-function --function-name "$FUNCTION" --region "$REGION" --query 'Code.ImageUri' --output text)" \
+  || die "function $FUNCTION not found (first deploy? run with --image-only, then terraform apply)"
+URL="$(aws lambda get-function-url-config --function-name "$FUNCTION" --region "$REGION" --query FunctionUrl --output text)"
+URL="${URL%/}"
 
-echo "==> 5/6 update service (stop-before-start: expect ~1-2 min of downtime)"
-aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$NEW_TD" --region "$REGION" >/dev/null
+# Point the function at an image and wait until Lambda has finished updating it.
+set_image() {
+  aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$1" --region "$REGION" >/dev/null
+  aws lambda wait function-updated-v2 --function-name "$FUNCTION" --region "$REGION" 2>/dev/null \
+    || aws lambda wait function-updated --function-name "$FUNCTION" --region "$REGION"
+}
 
-echo "==> 6/6 waiting for the deployment to stabilise (up to ~10 min)"
-if aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE" --region "$REGION"; then
-  STATE="$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --region "$REGION" \
-    --query 'services[0].deployments[?status==`PRIMARY`]|[0].[rolloutState,runningCount,desiredCount,taskDefinition]' --output text)"
-  echo "    primary deployment: ${STATE}"
-  if [[ "$STATE" == COMPLETED* && "$STATE" == *"${NEW_TD}"* ]]; then
-    echo "SUCCESS: ${IMAGE} is live (deployment COMPLETED)."
-    exit 0
-  fi
-  echo "FAILED: service is stable but NOT on the new task definition (circuit breaker likely rolled back)." >&2
-else
-  echo "FAILED: service did not stabilise in time." >&2
+# Healthy = /api/health says ok. The first request may include a cold start (models loading), so allow retries.
+healthy() {
+  local i
+  for i in 1 2 3 4 5 6; do
+    if curl -fsS -m 40 "${URL}/api/health" | grep -q '"status":"ok"'; then return 0; fi
+    sleep 5
+  done
+  return 1
+}
+
+echo "==> 4/5 update function (previous: ${PREVIOUS})"
+set_image "$IMAGE"
+
+echo "==> 5/5 health check ${URL}/api/health"
+if healthy; then
+  echo "SUCCESS: ${IMAGE} is live."
+  exit 0
 fi
-echo "--- recent service events:" >&2
-aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --region "$REGION" --query 'services[0].events[:6].message' --output text >&2 || true
-echo "--- logs: aws logs filter-log-events --log-group-name /ecs/${PROJECT} --region ${REGION} --query 'events[].message' --output text  (or CloudWatch console)" >&2
+
+echo "FAILED: the new image did not become healthy. Rolling back to ${PREVIOUS}" >&2
+set_image "$PREVIOUS"
+echo "--- recent logs: aws logs tail /aws/lambda/${FUNCTION} --region ${REGION} --since 15m" >&2
+healthy && echo "rolled back; previous image is serving again." >&2 || echo "WARNING: previous image also failing, check the logs." >&2
 exit 1

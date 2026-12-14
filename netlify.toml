@@ -1,4 +1,4 @@
-# Netlify builds the UI from this repo on every push to main. /api/* is proxied to the ALB by frontend/public/_redirects.
+# Netlify builds the UI from this repo on every push to main. /api/* is proxied to the Lambda Function URL by frontend/public/_redirects.
 [build]
   base    = "frontend"
   command = "npm run build"

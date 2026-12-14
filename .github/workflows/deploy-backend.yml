@@ -71,7 +71,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-south-1
-      - name: Build, push, roll ECS service, wait for stable
+      - name: Build, push, update Lambda, health-check (auto-rollback on failure)
         env:
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: IMAGE_TAG="$(date -u +%Y%m%d-%H%M%S)-${SHA::7}" ./scripts/deploy.sh
